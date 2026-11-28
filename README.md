@@ -85,6 +85,11 @@ Minden adat a böngésző `localStorage`-ában van (böngészőnként/gépenkén
 A **Beállítások › Karakter** sorban választható (←/→ lapoz, Enter: figuraválasztó rácsos képernyő,
 élő bemutatóval). A választás mentődik, a menük mögött futó figura és a súgó szövege is követi.
 
+**Egyelőre csak Pamacs, a róka választható** – a többi figura meglepetés: a választóban kérdőjeles
+kártya, se kép, se név. Felfedési szabály még nincs; a kódban `HT.Chars.unlock('cat')` nyit meg egy
+figurát (a játékos mentésében marad, a „Haladás törlése” újra elrejti), az indulók listája
+`HT.Chars.STARTERS`. A fejlesztői laborok (`dev/*.html`) továbbra is mindet mutatják.
+
 | Figura | Név | Mozgás |
 |---|---|---|
 | róka | Pamacs | fut (türkiz sállal – az eredeti hős) |

@@ -38,6 +38,7 @@
 
   /* A kiválasztott figura (beállítás) – a menük mögötti futó is azonnal átvált */
   HT.setCharacter = function (id) {
+    if (!HT.Chars.unlocked(id)) return;      // még fel nem fedett figura nem választható
     Store.data.settings.character = id;
     Store.save();
     if (runner) runner.hero.setChar(id);
@@ -117,8 +118,10 @@
       '*** Árok: egybe vagy külön? *** Pacni, a tintapaca: j vagy ly? *** Betűkocka-fal: hasonulás *** Dupla bokor: dupla mássalhangzó *** ' +
       (ch.fly ? 'Lufi és papírsárkány' : 'Cinege') + ': hosszú vagy rövid magánhangzó? ' +
       (HT.Obstacles.SPECIAL[ch.id] ? '*** ' + ch.name + ' különlegessége: ' + HT.Obstacles.SPECIAL[ch.id] + ' ' : '') +
-      '*** A Beállításokban másik figurát is választhatsz! *** Minden héten új szavak várnak! Jó játékot! ***      ';
+      (unlockedChars().length > 1 ? '*** A Beállításokban másik figurát is választhatsz! ' : '*** Titkos barátok is várnak rád – egyszer majd előbújnak! ') +
+      '*** Minden héten új szavak várnak! Jó játékot! ***      ';
   }
+  function unlockedChars() { return HT.Chars.list.filter(function (c) { return HT.Chars.unlocked(c.id); }); }
 
   S.title = {
     enter: function () { this.sel = this.sel || 0; this.t = 0; this.scroll = 0; Audio.duck(0.6); },
@@ -316,7 +319,7 @@
     rows: function () {
       var s = Store.data.settings, self = this;
       function onoff(v) { return v ? 'BE' : 'KI'; }
-      var ch = hero(), L = HT.Chars.list;
+      var ch = hero(), L = unlockedChars();     // lapozni csak a felfedett figurák között lehet
       return [
         { l: 'Karakter', v: ch.name + ' (' + ch.species + ')',
           open: function () { HT.go('chars'); },
@@ -389,7 +392,7 @@
   S.chars = {
     enter: function () {
       var L = HT.Chars.list;
-      this.t = 0;
+      this.t = 0; this.shake = 0;
       this.sel = Math.max(0, L.indexOf(hero()));
       this.solid = [{ x0: -1e9, x1: 1e9, top: GY }];
       this.fx = new HT.Particles();
@@ -421,6 +424,7 @@
     choose: function (i) {
       var c = HT.Chars.list[i];
       if (i !== this.sel) { this.sel = i; this.startDemo(); }
+      if (!HT.Chars.unlocked(c.id)) { Audio.play('erase'); this.shake = 0.3; return; }   // meglepetés: még nem választható
       HT.setCharacter(c.id);
       Audio.play('select');
       this.dStep = DEMO.findIndex(function (d) { return d[0] === 'cheer'; }) - 1; this.nextStep();   // örömében ujjong
@@ -428,6 +432,7 @@
     },
     update: function (dt) {
       this.t += dt;
+      if (this.shake > 0) this.shake -= dt;
       getRunner().update(dt, false);
       for (var i = 0; i < this.cells.length; i++) this.cells[i].update(dt, this.solid);
       var h = this.demo, st = DEMO[this.dStep];
@@ -455,15 +460,22 @@
       // rács
       for (var i = 0; i < L.length; i++) {
         var x = G.x + (i % G.cols) * (G.cw + G.gap), y = G.y + Math.floor(i / G.cols) * (G.chh + G.gap);
-        var chosen = L[i].id === curId, focus = i === this.sel;
+        var chosen = L[i].id === curId, focus = i === this.sel, open = HT.Chars.unlocked(L[i].id);
         if (UI.inside(x, y, G.cw, G.chh)) {
           UI.cursor = 'pointer';
           if (UI.mouse.moved) this.move(i);
           if (UI.mouse.clicked) this.choose(i);
         }
-        UI.panel(ctx, x, y, G.cw, G.chh, chosen ? 'mint' : focus ? 'gold' : 'paper');
-        var h = this.cells[i];
-        h.drawAt(ctx, x + G.cw / 2, y + G.chh - 5, 1, L[i].fly ? y + G.chh - 5 : null);
+        if (open) {
+          UI.panel(ctx, x, y, G.cw, G.chh, chosen ? 'mint' : focus ? 'gold' : 'paper');
+          var h = this.cells[i];
+          h.drawAt(ctx, x + G.cw / 2, y + G.chh - 5, 1, L[i].fly ? y + G.chh - 5 : null);
+        } else {
+          // még titkos figura: csak egy kérdőjeles kártya, semmi nem árulja el, ki van mögötte
+          var wob = focus && this.shake > 0 ? Math.round(Math.sin(t * 60) * 2) : 0;
+          UI.panel(ctx, x + wob, y, G.cw, G.chh, 'dark');
+          F.draw(ctx, '?', x + wob + G.cw / 2, y + 6 + Math.round(Math.sin(t * 2.5 + i) * 1.5), focus ? C.yellow : C.lilac, 2, { align: 'center', outline: C.ink, pixel: true });
+        }
         if (chosen) { ctx.fillStyle = C.green; ctx.fillRect(x + G.cw - 10, y + 2, 8, 8); F.draw(ctx, '✓', x + G.cw - 6, y - 1, C.white, 1, { align: 'center' }); }
         if (focus) {
           ctx.fillStyle = Math.floor(t * 4) % 2 ? C.yellow : C.gold;
@@ -475,6 +487,19 @@
       var c = L[this.sel], px = 204, py = 20, pw = 110, ph = 146;
       UI.panel(ctx, px, py, pw, ph, 'dark');
       var wx = px + 4, wy = py + 4, ww = pw - 8, wh = 92, gy = wy + wh - 10;
+      if (!HT.Chars.unlocked(c.id)) {
+        // titkos figura: sötét ablak, nagy kérdőjel – se név, se leírás
+        ctx.fillStyle = C.night; ctx.fillRect(wx, wy, ww, wh);
+        ctx.fillStyle = '#3d3585'; ctx.fillRect(wx, gy, ww, 10);
+        var qx = (this.shake > 0 ? Math.round(Math.sin(t * 60) * 3) : 0);
+        F.draw(ctx, '?', wx + ww / 2 + qx, wy + 18 + Math.round(Math.sin(t * 2.5) * 3), C.yellow, 5, { align: 'center', outline: C.ink, pixel: true });
+        F.draw(ctx, '???', px + pw / 2, wy + wh + 1, C.yellow, 2, { align: 'center', outline: C.ink });
+        F.draw(ctx, 'Meglepetés!', px + pw / 2, wy + wh + 25, C.white, 1, { align: 'center' });
+        F.draw(ctx, 'Egyszer majd előbújik.', px + pw / 2, wy + wh + 36, C.lilac, 1, { align: 'center' });
+        if (UI.inside(px, py, pw, ph)) { UI.cursor = 'pointer'; if (UI.mouse.clicked) this.choose(this.sel); }
+        F.draw(ctx, HT.touchUI ? 'Koppints arra, aki tetszik!' : '←→↑↓ választás · Enter: ez legyen!', G.x + (G.cols * (G.cw + G.gap)) / 2, H - 13, C.white, 1, { align: 'center', outline: C.ink });
+        return;
+      }
       ctx.save();
       ctx.beginPath(); ctx.rect(wx, wy, ww, wh); ctx.clip();
       ctx.fillStyle = C.skyL; ctx.fillRect(wx, wy, ww, wh);

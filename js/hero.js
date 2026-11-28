@@ -167,7 +167,28 @@
       return d;
     },
     get: function (id) { return this.byId[id] || this.list[0]; },
-    currentId: function () { var s = HT.Store && HT.Store.data.settings; return (s && this.byId[s.character]) ? s.character : (this.list[0] && this.list[0].id); },
+    /* Felfedett figurák: az indulók (STARTERS) + amit a játékos már megnyitott (Store: player.chars).
+       A többi meglepetés – a választóban csak "?" kártya. Felfedési szabály még nincs; ha lesz,
+       az unlock(id) hívásával nyitható meg egy figura. */
+    STARTERS: ['fox'],
+    unlocked: function (id) {
+      var p = HT.Store && HT.Store.data.player;
+      return this.STARTERS.indexOf(id) >= 0 || !!(p && p.chars && p.chars[id]);
+    },
+    unlock: function (id) {
+      var p = HT.Store && HT.Store.data.player;
+      if (!p || !this.byId[id] || this.unlocked(id)) return false;
+      p.chars = p.chars || {};
+      p.chars[id] = Date.now();
+      HT.Store.save();
+      return true;
+    },
+    currentId: function () {
+      var s = HT.Store && HT.Store.data.settings;
+      if (s && this.byId[s.character] && this.unlocked(s.character)) return s.character;
+      for (var i = 0; i < this.list.length; i++) if (this.unlocked(this.list[i].id)) return this.list[i].id;
+      return this.list[0] && this.list[0].id;
+    },
     current: function () { return this.get(this.currentId()); }
   };
 

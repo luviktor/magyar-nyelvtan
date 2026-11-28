@@ -15,7 +15,8 @@
         lastDay: null, dayStreak: 0, bestDayStreak: 0,
         counters: { jump: 0, bridge: 0, pacni: 0, wall: 0, hedge: 0, bird: 0 },
         badges: {},
-        words: {},       // "setId|szó" -> { c, w, s (sorozat), t (utolsó) }
+        chars: {},       // felfedett figurák (a róka mindig elérhető): id -> időpont
+        words: {},     // "setId|szó" -> { c, w, s (sorozat), t (utolsó) }
         best: {}         // setId -> legjobb pontszám
       }
     };
