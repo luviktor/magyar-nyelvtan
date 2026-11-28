@@ -99,17 +99,18 @@ lehajláskor leszállnak és összecsukják a szárnyukat. A pálya mindenkinél
 | polip | Pacni | a tinta lepereg róla, inkább összebarátkoznak: szívecskék, pacsi, aztán Pacni pillangó lesz (hibánál a saját tintafelhőjébe gabalyodik) |
 | vidra | árok (különírás) | beugrik, átússza, kimászik és megrázza magát |
 | panda | árok | bambuszhidat épít; különírásnál bambuszrúddal ugrik át |
-| mókus | dupla bokor | két szökkenéssel a bokor tetejére ugrik, onnan a farkával siklik le |
+| mókus | dupla bokor | két szökkenéssel a bokor tetejére ugrik, onnan a farkán ülve, mint egy szánkón, lecsúszik a bokor oldalán |
 | T-Rex | betűkocka-fal | nagyot dobbant (DÜBB!), a kockák megugranak, és lépcsővé rendeződnek |
 | farkas | betűkocka-fal | felüvölt, a hanghullámoktól a kockák lépcsővé rendeződnek |
-| tigris | árok (különírás) | lelapul, morog, és hatalmasat szökken |
+| tigris | árok (különírás) | lelapul, morog, és bukfencet vetve ugrik át |
 | macska | Pacni / cinege | lelapul, lecsap, és még a pillangónak is utánakap; lehajláskor csilingel a csengője |
 | liba, bagoly | cinege, dupla bokor | lufi / papírsárkány elől leszáll; a bokron dupla szárnycsapással jut át |
 
 A jelenetek a `js/obstacles.js`-ben vannak (akadályonként egy `success` és egy `fail` forgatókönyv, a figura
 azonosítója szerint ágazva; a rövid leírásuk a `HT.Obstacles.SPECIAL` táblában, ezt a súgó és a főmenü
 futószövege is mutatja). A figurák különleges mozdulatait a hős `act` mezője kapcsolja
-(`'gnaw'`, `'fire'`, `'howl'`, `'wave'`, `'boost'` …), a sün golyóját a `drawBall`, a vidra úszását a `'swim'` mód.
+(`'gnaw'`, `'fire'`, `'howl'`, `'wave'`, `'boost'`, `'slide'` …), a sün golyóját a `drawBall`, a vidra úszását a `'swim'` mód,
+a bukfencet és a lejtőn megdőlést a `spin` (forgatás a `spinY` magasságú pont körül).
 
 A **jelenet-labor** (`dev/scenes.html`) bármelyik figura × akadály × jó/rossz válasz jelenetét lejátssza
 (`?c=beaver&o=gap-join&ok=1&sp=0.5`), vagy egy képre kirakja a képkockáit (`&strip=1&n=12&dt=0.15`;

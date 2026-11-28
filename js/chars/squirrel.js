@@ -36,9 +36,15 @@
 
   /* Hatalmas, a hát fölé kunkorodó, bolyhos farok */
   function tail(pb, bx, by, J) {
-    var p = J.p;
-    var a = 0.72 + p.tail * 0.45, curl = 0.27 + p.curl * 0.25;
-    var pts = D.chain(bx, by + 1, a, curl, [1.8, 2.5, 3.1, 3.5, 3.7, 3.7, 3.4, 2.8], 2.5);
+    var p = J.p, pts;
+    if (J.h.act === 'slide') {
+      // szánkó: a farok a test alatt laposan előrefut, a vége felkunkorodik, mint a szánkó orra
+      pts = [[bx, by + 1, 1.8], [bx + 0.6, by + 3, 2.5], [bx + 2.6, by + 4.6, 3], [bx + 5.4, by + 5.2, 3.2],
+        [bx + 8.4, by + 5.2, 3.2], [bx + 11.2, by + 4.6, 3], [bx + 13.6, by + 3, 2.6], [bx + 14.8, by + 0.6, 2.1]];
+    } else {
+      var a = 0.72 + p.tail * 0.45, curl = 0.27 + p.curl * 0.25;
+      pts = D.chain(bx, by + 1, a, curl, [1.8, 2.5, 3.1, 3.5, 3.7, 3.7, 3.4, 2.8], 2.5);
+    }
     D.discs(pb, pts, c.fur);
     // bolyhos szél
     for (var i = 2; i < pts.length; i++) {
@@ -52,6 +58,7 @@
   HT.Chars.add({
     id: 'squirrel', name: 'Mogyoró', species: 'mókus', desc: 'a fürge mókus', trait: 'Imádja a mogyorót',
     col: c, drawHead: head, drawTail: tail,
-    rig: { tail: [-3, -3] }
+    rig: { tail: [-3, -3] },
+    pose: function (p, h) { if (h.act === 'slide') p.lift = -3; }   // szánkózáskor a farkán ül: az ér a földhöz
   });
 })();

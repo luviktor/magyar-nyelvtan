@@ -52,7 +52,7 @@
     var h = this.hero;
     h.x = 40; h.y = GY; h.vx = 0; h.vy = 0; h.onGround = true; h.mode = 'normal';
     h.ink = 0; h.expr = null; h.mouth = null; h.crouchK = 0;
-    h.act = null; h.frozen = false; h.roll = 0; h.g = 820; h.bigFlap = 0;
+    h.act = null; h.frozen = false; h.roll = 0; h.g = 820; h.bigFlap = 0; h.spin = 0;
     this.fx.list.length = 0; this.pop.list.length = 0;
     this.idx = 0;
     this.score = 0;
@@ -254,7 +254,7 @@
             this.script = null;
             if (this.lastOk) {
               this.idx++;
-              h.mode = 'normal'; h.expr = null; h.act = null; h.frozen = false;
+              h.mode = 'normal'; h.expr = null; h.act = null; h.frozen = false; h.spin = 0;
               if (h.onGround) h.vx = this.RUN;
               this.setState('run');
               Audio.duck(0.55);

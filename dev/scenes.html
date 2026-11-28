@@ -59,7 +59,7 @@
 <script>
 /* A figurák akadályjeleneteit játssza le: a pályán egyetlen akadály van, a választ a labor adja be.
    Paraméterek: ?c=beaver&o=gap-join&ok=1&sp=0.5&z=3
-   Filmszalag (egy képen a jelenet képkockái): &strip=1&n=16&dt=0.12&cols=4
+   Filmszalag (egy képen a jelenet képkockái): &strip=1&n=16&dt=0.12&cols=4 (&fps=30: lassú gép képkockaideje)
    A labor nem ír a játék mentésébe, nem beszél és nem szól. */
 var Q = new URLSearchParams(location.search);
 HT.Store.save = function () { };
@@ -115,7 +115,7 @@ var z = +Q.get('z') || Math.max(1, Math.floor((innerWidth - 16) / 320));
 
 if (Q.get('strip')) {
   // ---------- filmszalag ----------
-  var g = setup(), dt = 1 / 60, every = +Q.get('dt') || 0.12, n = +Q.get('n') || 16, cols = +Q.get('cols') || 4;
+  var g = setup(), dt = 1 / (+Q.get('fps') || 60), every = +Q.get('dt') || 0.12, n = +Q.get('n') || 16, cols = +Q.get('cols') || 4;
   var off = document.createElement('canvas'); off.width = 320; off.height = 180;
   var octx = off.getContext('2d'); octx.imageSmoothingEnabled = false;
   var CW = +Q.get('cw') || 200, CHh = +Q.get('ch') || 118, frames = [];

@@ -277,6 +277,8 @@
     this.act = null;          // különleges mozdulat az akadályjelenetekben (pl. 'fire', 'howl', 'gnaw') – a figura pose/rajz kampói figyelik
     this.roll = 0;            // gurulás szöge ('ball' módban)
     this.bigFlap = 0;         // nagy szárnycsapás visszaszámlálója (repülők)
+    this.spin = 0;            // a kirajzolt figura elforgatása (radián, + = az óramutató járása szerint)
+    this.spinY = 0;           // a forgáspont magassága a talppont fölött
     this.setChar(charId);
   }
 
@@ -440,6 +442,12 @@
         case 'smoke': p.headDX = 1; p.mouth = 'o'; p.eye = 'hurt'; break;
         case 'wave': p.a1s = 2.75 + Math.sin(t * 16) * 0.25; p.a1e = 3.0 + Math.sin(t * 16) * 0.3; p.mouth = 'open'; p.eye = 'happy'; break;
         case 'reach': p.a1s = 2.2; p.a1e = 2.5; p.mouth = 'o'; p.eye = 'wide'; break;
+        case 'slide':   // szánkózás (a farkán ülve): lábak előre, kezek fent
+          p.ground = 0; p.lift = 0; p.headDX = 0; p.headDY = 0;
+          p.l0h = 1.45; p.l0k = 1.55; p.l1h = 1.55; p.l1k = 1.65;
+          p.a0s = 3.6; p.a0e = 3.35; p.a1s = 2.55; p.a1e = 2.75;
+          p.eye = 'happy'; p.mouth = 'open'; p.blush = 1;
+          break;
       }
     }
     if (ch.fly) flyWings(p, this);
@@ -491,6 +499,16 @@
       var w = Math.max(3, 9 - Math.floor(h / 8));
       ctx.fillStyle = 'rgba(28,22,51,0.35)';
       ctx.fillRect(Math.round(x - w * sc / 2), Math.round(groundY - sc), w * sc, 2 * sc);
+    }
+    if (this.spin) {
+      // forgatva (bukfenc, lejtőn csúszás): a forgáspont spinY pixellel a talppont fölött van
+      var py = (this.spinY || 0) * sc;
+      ctx.save();
+      ctx.translate(Math.round(x), Math.round(y - py));
+      ctx.rotate(this.spin);
+      ctx.drawImage(cv, -AX * sc, -AY * sc + py, BW * sc, BH * sc);
+      ctx.restore();
+      return;
     }
     ctx.drawImage(cv, Math.round(x - AX * sc), Math.round(y - AY * sc), BW * sc, BH * sc);
   };

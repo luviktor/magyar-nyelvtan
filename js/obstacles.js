@@ -27,12 +27,23 @@
     h.frozen = false;
   }
 
+  /* Forgatókönyv szerinti szökkenés (a képkockaidőtől független): parabola a mostani helyről (tx, ty)-ba,
+     kb. H pixellel a magasabbik pont fölött. A fizikás ugrás kis dobogókra lassú gépen (nagy dt) mellé is érkezhet. */
+  function* hopTo(g, tx, ty, H, dur) {
+    var h = g.hero, x0 = h.x, y0 = h.y, A = H + Math.abs(ty - y0) / 2;
+    h.onGround = false;
+    yield* drive(g, dur, function (k) { return { x: HT.lerp(x0, tx, k), y: HT.lerp(y0, ty, k) - 4 * A * k * (1 - k) }; }, {
+      each: function (k) { h.vx = (tx - x0) / dur; h.vy = ((ty - y0) - 4 * A * (1 - 2 * k)) / dur; }   // a pózhoz (emelkedik / esik)
+    });
+    h.x = tx; h.y = ty; h.vx = 0; h.vy = 0; h.onGround = true;
+  }
+
   function count(name) { HT.Store.data.player.counters[name]++; }
 
   /* Közös "elesés + leülés" (kudarc után) */
   function* knockSit(g, vx, vy) {
     var h = g.hero;
-    h.mode = 'hurt'; h.expr = null; h.mouth = null; h.act = null; h.frozen = false;
+    h.mode = 'hurt'; h.expr = null; h.mouth = null; h.act = null; h.frozen = false; h.spin = 0;
     h.jump(vy || 140, vx || -60);
     g.shake(3, 0.25);
     yield* until(function () { return h.onGround; }, 2);
@@ -250,9 +261,10 @@
     yield* until(function () { return h.vy > 0 && h.y >= WY + 2; }, 2);
     Audio.play('splash');
     g.fx.burst(h.x, WY, 14, 'pixel', { cols: [C.waterL, C.white, C.water], angle: -Math.PI / 2, spread: 1.4, speed: 90, g: 380, life: 0.7 });
-    var x0 = h.x, x1 = this.right - 9, sy = WY + 9, sp = 0;
+    var x0 = h.x, y0 = h.y, x1 = this.right - 9, sy = WY + 9, sp = 0;
     h.vy = 0; h.onGround = true; h.vx = 45;
-    yield* drive(g, 1.4, function (k) { return { x: HT.lerp(x0, x1, k), y: sy + Math.sin(k * 16) * 0.7 }; }, {
+    // a merülésből fokozatosan ér le az úszási mélységbe (nem ugrik oda egy képkocka alatt)
+    yield* drive(g, 1.4, function (k) { return { x: HT.lerp(x0, x1, k), y: HT.lerp(y0, sy, HT.easeInOut(Math.min(1, k * 5))) + Math.sin(k * 16) * 0.7 }; }, {
       each: function (k, t, dt) {
         h.phase = (t * 2.4) % 1;
         if (Math.random() < 0.3) g.fx.add({ x: h.x - 5, y: WY + 1, vx: -14, vy: -6, g: 30, life: 0.35, kind: 'pixel', col: C.white });
@@ -298,20 +310,37 @@
     g.praise(this.right + 10, 'Rúdugrás!');
   };
 
+  /* A tigris nekikészül, morog, aztán bukfencet vetve ugrik át az árkon */
+  Gap.prototype.tigerFlip = function* (g) {
+    var h = g.hero;
+    h.mode = 'crouch'; Audio.play('roar');
+    yield* wait(0.55);
+    h.mode = 'normal';
+    Audio.play('jump');
+    var T = h.jumpTo(this.right + 30, 46, GY), t = 0;
+    g.fx.burst(h.x, h.y - 1, 8, 'dust', { angle: Math.PI, spread: 1, speed: 30, g: 0, life: 0.4 });
+    h.spinY = 11;                                            // a test közepe körül fordul
+    while (!h.onGround && t < 3) {
+      t += (yield);
+      var k = Math.min(1, t / (T * 0.8));
+      h.spin = HT.easeInOut(k) * Math.PI * 2;
+      h.tuck = k < 1 ? 0.1 : 0;                               // összegömbölyödve pörög
+      if (k < 1 && Math.random() < 0.4) g.fx.add({ x: h.x + HT.rand(-6, 6), y: h.y - 11 + HT.rand(-6, 6), vx: 0, vy: 0, life: 0.4, kind: 'spark', col: HT.pick([C.yellow, C.orange, C.white]) });
+    }
+    h.spin = 0; h.tuck = 0;
+    count('jump');
+    g.praise(this.right + 10, 'Tigrisbukfenc!');
+  };
+
   Gap.prototype.success = function* (g) {
     var h = g.hero, self = this, id = h.ch.id;
     if (this.sep) {
       // különírás: nagy ugrás az árok fölött
       if (id === 'otter') return yield* this.swim(g);
       if (id === 'panda') return yield* this.vault(g);
+      if (id === 'tiger') return yield* this.tigerFlip(g);
       var peak = 32, tx = this.right + 16, text = h.ch.fly ? 'Átrepülted!' : 'Átugrottad!';
-      if (id === 'tiger') {
-        // nekikészül, morog, aztán hatalmasat szökken
-        h.mode = 'crouch'; Audio.play('roar');
-        yield* wait(0.55);
-        h.mode = 'normal';
-        peak = 44; tx = this.right + 30; text = 'Tigrisugrás!';
-      } else if (this.log) {
+      if (this.log) {
         // a hód felugrik a rönkre, onnan rugaszkodik el
         this.extra.push({ x0: this.log.x0, x1: this.log.x1, top: GY - 6 });
         Audio.play('jump');
@@ -322,7 +351,7 @@
       Audio.play('jump');
       h.jumpTo(tx, peak, GY);
       this.extra.length = 0;
-      g.fx.burst(h.x, h.y - 1, id === 'tiger' ? 8 : 4, 'dust', { angle: Math.PI, spread: 1, speed: 30, g: 0, life: 0.4 });
+      g.fx.burst(h.x, h.y - 1, 4, 'dust', { angle: Math.PI, spread: 1, speed: 30, g: 0, life: 0.4 });
       yield* until(function () { return h.vy > 0; }, 2);
       g.fx.burst(h.x, h.y - 14, 6, 'spark', { cols: [C.yellow, C.white], speed: 30, g: 0, life: 0.6 });
       yield* until(function () { return h.onGround; }, 2);
@@ -1180,7 +1209,7 @@
     var kEnd = ok ? 1 : 0.17, hit1 = false, hit2 = false;
     yield* drive(g, ok ? 0.95 : 0.25, function (k) {
       var u = k * kEnd, uu = u + 0.1 * Math.sin(2 * Math.PI * u);
-      return { x: HT.lerp(xa, xb, uu), y: GY - H * Math.pow(Math.sin(Math.PI * uu), 0.75) };
+      return { x: HT.lerp(xa, xb, uu), y: GY - H * Math.sin(Math.PI * uu) };   // sima szinusz: a fel- és lefutás nem rántja meg
     }, { roll: R, each: function (k) {
       var u = k * kEnd;
       if (!hit1 && u > (ok ? 0.18 : 0.15)) { hit1 = true; self.sqv -= 2.5; self.leaves(g, 3, GY - 26); Audio.play('roll'); }
@@ -1212,30 +1241,48 @@
     g.praise(this.right + 6, 'Átgurultál!');
   };
 
-  /* Mókus: két szökkenés a bokor tetejéig, onnan a nagy, bolyhos farkával lesiklik */
+  /* Mókus: két szökkenés a bokor tetejéig, ott ráül a farkára, és mint egy szánkón, lecsúszik.
+     A csúszás egyetlen sima ív (köbös Bézier-görbe) a bokor tetejéről az oldalán át a földig: a sebesség
+     végig folytonos (nincs ugrás, megtorpanás), a figura a görbe érintője szerint dől meg. */
   Hedge.prototype.squirrelHop = function* (g) {
-    var h = g.hero, self = this, cx = this.x + this.w / 2, g0 = h.g;
+    var h = g.hero, self = this, cx = this.x + this.w / 2;
     var s1 = { x0: cx - 12, x1: cx - 6, top: GY - 21 }, s2 = { x0: cx - 3, x1: cx + 3, top: GY - 38 };
-    this.extra.push(s1, s2);
+    this.extra.push(s1, s2);                                // ezeken áll a szökkenések között
     Audio.play('jump');
-    h.jumpTo(cx - 9, 27, s1.top);
-    yield* until(function () { return h.onGround; }, 2);
+    yield* hopTo(g, cx - 9, s1.top, 8, 0.45);
     this.sqv -= 2; this.leaves(g, 2, GY - 22); Audio.play('land');
-    yield* wait(0.06);
+    yield* wait(0.14);
     Audio.play('djump');
-    h.jumpTo(cx, 23, s2.top);
-    yield* until(function () { return h.onGround; }, 2);
+    yield* hopTo(g, cx, s2.top, 6, 0.36);
     this.sqv -= 1.6; this.leaves(g, 2, GY - 38); Audio.play('land');
-    yield* wait(0.12);
-    // siklás
-    h.g = 260;
-    Audio.play('whoosh');
-    h.jumpTo(this.right + 24, 8, GY);
+    yield* wait(0.14);
+    // ráül a farkára (még a bokor tetején, nem esik le közben)
+    h.act = 'slide'; h.spinY = 0;
+    g.pop.add('Juhúú!', h.x + 4, h.y - 30, C.white, 1, 0.9);
+    yield* wait(0.3);
+    // lecsúszik
     this.extra.length = 0;
-    yield* until(function () { return h.onGround; }, 4);
-    h.g = g0;
+    h.onGround = false;
+    Audio.play('whoosh');
+    var P = [[h.x, h.y], [h.x + 7, h.y], [cx + 9, GY - 10], [this.right + 18, GY]], sfx = 0;
+    function bez(t, i) { var u = 1 - t; return u * u * u * P[0][i] + 3 * u * u * t * P[1][i] + 3 * u * t * t * P[2][i] + t * t * t * P[3][i]; }
+    function dbez(t, i) { var u = 1 - t; return 3 * u * u * (P[1][i] - P[0][i]) + 6 * u * t * (P[2][i] - P[1][i]) + 3 * t * t * (P[3][i] - P[2][i]); }
+    function ease(k) { return Math.pow(k, 1.5); }           // álló helyzetből gyorsul
+    yield* drive(g, 0.85, function (k) { var t = ease(k); return { x: bez(t, 0), y: bez(t, 1) }; }, { each: function (k, tt, dt) {
+      var t = ease(k), ang = Math.atan2(dbez(t, 1), dbez(t, 0));
+      var fade = k < 0.7 ? 1 : 1 - (k - 0.7) / 0.3;        // a földet érés előtt kiegyenesedik
+      h.spin = HT.clamp(ang * 0.8, 0, 0.9) * fade;
+      if (t < 0.4) {                                        // amíg a bokron csúszik (utána már repül)
+        sfx -= dt;
+        if (sfx <= 0) { sfx = 0.1; Audio.play('roll'); self.sqv -= 0.5; }
+        if (Math.random() < 0.4) g.fx.add({ x: h.x + 2, y: h.y - 1, vx: HT.rand(-25, -5), vy: HT.rand(-30, -10), g: 60, life: 0.9, kind: 'leaf', col: HT.pick([C.greenL, C.green, C.pink]) });
+      }
+    } });
+    h.y = GY; h.onGround = true; h.vy = 0; h.spin = 0; h.act = null;
+    g.fx.burst(h.x, GY - 1, 6, 'dust', { angle: -Math.PI / 2, spread: 2.6, speed: 30, g: -10, life: 0.5 });
+    Audio.play('land');
     count('hedge');
-    g.praise(this.right + 10, 'Mókusugrás!');
+    g.praise(this.right + 10, 'Mókuscsúszda!');
   };
 
   Hedge.prototype.success = function* (g) {
@@ -1276,10 +1323,10 @@
     octopus: 'Pacni nem tudja összefröcskölni – inkább összebarátkoznak.',
     otter: 'Átússza az árkot (különírásnál).',
     panda: 'Bambuszhidat épít, és bambuszrúddal ugrik.',
-    squirrel: 'Felszökken a bokor tetejére, és a farkával siklik le.',
+    squirrel: 'Felszökken a bokor tetejére, és a farkán ülve lecsúszik, mint egy szánkón.',
     trex: 'Egy dobbantással lépcsővé ugrasztja a kockákat.',
     wolf: 'Felüvölt, és a kockák lépcsővé rendeződnek.',
-    tiger: 'Nekikészül, és hatalmasat szökken az árok fölött.',
+    tiger: 'Nekikészül, és bukfencet vetve ugrik át az árkon.',
     cat: 'Lelapul, lecsap Pacnira, és még a pillangónak is utánakap.',
     goose: 'Repülő: lufi és papírsárkány elől száll le, a bokron dupla szárnycsapással jut át.',
     owl: 'Repülő: lufi és papírsárkány elől száll le, a bokron dupla szárnycsapással jut át.'
