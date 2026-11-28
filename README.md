@@ -1,6 +1,7 @@
 # Betűfutam – helyesírás-kaland (POC)
 
-Platformjáték és magyar helyesírás-gyakorló 9–10 éveseknek. Pamacs, a kis róka magától fut a réten.
+Platformjáték és magyar helyesírás-gyakorló 9–10 éveseknek. Pamacs, a kis róka (vagy a beállításokban
+választott másik figura) magától fut a réten.
 Ha akadályhoz ér, a gép **felolvas egy szót** (a szó nem jelenik meg), a gyerek beírja, és ha
 hibátlan, Pamacs átjut az akadályon. Az akadály fajtáját a soron következő szó kategóriája adja.
 
@@ -56,6 +57,36 @@ hibátlan, Pamacs átjut az akadályon. Az akadály fajtáját a soron következ
 
 Minden adat a böngésző `localStorage`-ában van (böngészőnként/gépenként külön).
 
+## Figurák
+
+A **Beállítások › Karakter** sorban választható (←/→ lapoz, Enter: figuraválasztó rácsos képernyő,
+élő bemutatóval). A választás mentődik, a menük mögött futó figura és a súgó szövege is követi.
+
+| Figura | Név | Mozgás |
+|---|---|---|
+| róka | Pamacs | fut (türkiz sállal – az eredeti hős) |
+| macska | Cirmi | fut, csilingelő csengővel |
+| farkas | Vadóc | fut |
+| sün | Tüske | fut, tüskés háttal |
+| liba | Lúdmilla | **repül** |
+| mókus | Mogyoró | fut, óriási kunkori farokkal |
+| panda | Bambusz | fut |
+| bagoly | Huhu | **repül** |
+| hód | Forgács | fut, lapátfarokkal |
+| tigris | Csíkos | fut |
+| polip | Tapi | csápokon tipeg |
+| vidra | Csobi | fut |
+| T-Rex | Rexi | fut (és nem tudja magasra emelni a kezét) |
+| robot | Csavar | rakétával **lebeg** |
+| sárkány | Parázs | **repül**, ujjongáskor tüzet fúj |
+
+A repülők a föld fölött lebegnek (árnyékkal), csapkodnak, ugrásnál erősebben, eséskor siklanak;
+lehajláskor leszállnak és összecsukják a szárnyukat. A pálya és az akadályok mindenkinél ugyanazok.
+
+**Új figura:** egy új fájl a `js/chars/` mappában (`HT.Chars.add({...})` – a legegyszerűbb minta a
+`fox.js`), és egy `<script>` sor az `index.html`-ben (meg a `dev/lab.html`-ben). Elég a fejet és a
+színeket megadni; a farok, a test, a szárny, a láb és a teljes rajzolás is felülírható.
+
 ## Heti szókészlet szerkesztése
 
 A szavak a [`data/szokeszletek.js`](data/szokeszletek.js) fájlban vannak, hetente egy blokk:
@@ -99,11 +130,12 @@ egész szorzós, pixelpontos nagyítás, kikapcsolható képcső-effekttel.
 | `js/storage.js` | mentés, szintek, kitüntetések |
 | `js/words.js` | kategóriák, pakli összeállítása, válasz-ellenőrzés, eltérés-kiemelés |
 | `js/world.js` | parallaxos háttér, talaj, árok, díszletek, részecskék, célkapu |
-| `js/hero.js` | Pamacs – procedurálisan animált karakter (futás, ugrás, dupla ugrás, lehajlás, esés, ujjongás) |
+| `js/hero.js` | a hős közös „csontváza”: pózok, fizika, lebegés/szárnycsapás, rajzoló segédek (`HT.Draw`), figura-nyilvántartás (`HT.Chars`) |
+| `js/chars/*.js` | a 15 választható figura kinézete (fej, farok, test, színek, szárnyak) – fájlonként egy |
 | `js/obstacles.js` | az öt akadály rajza és sikeres/hibás „jelenetei” |
 | `js/game.js` | a játékmenet állapotgépe, HUD, feladat- és visszajelző panel, eredmények |
 | `js/scenes.js` | indítóképernyő, főmenü, szókészlet-választó, kitüntetések, beállítások, súgó |
-| `dev/lab.html` | „sprite-labor”: a karakter pózai nagyítva (grafikai finomításhoz) |
+| `dev/lab.html` | „sprite-labor”: a figurák összes póza nagyítva (`?c=owl,fox&m=idle,run&z=3&t=1.2`) |
 
 Minden grafika kódból készül (nincs kép- vagy hangfájl, nincs emoji), így a karakterek
 szabadon animálhatók és színezhetők.

@@ -36,6 +36,14 @@
   var runner = null;
   function getRunner() { return runner || (runner = new Runner()); }
 
+  /* A kiválasztott figura (beállítás) – a menük mögötti futó is azonnal átvált */
+  HT.setCharacter = function (id) {
+    Store.data.settings.character = id;
+    Store.save();
+    if (runner) runner.hero.setChar(id);
+  };
+  function hero() { return HT.Chars.current(); }
+
   /* Lista-navigáció segéd */
   function navKey(e, sel, n) {
     if (e.key === 'ArrowDown' || e.key === 's') { Audio.play('move'); return (sel + 1) % n; }
@@ -99,9 +107,12 @@
   /* =====================================================================
      FŐMENÜ
      ===================================================================== */
-  var SCROLL = '*** Szia! Én vagyok Pamacs, a kis róka. *** Figyeld, milyen szót mond a gép, írd be helyesen, és segíts átjutni az akadályokon! ' +
-    '*** Árok: egybe vagy külön? *** Pacni, a tintapaca: j vagy ly? *** Betűkocka-fal: hasonulás *** Dupla bokor: dupla mássalhangzó *** Cinege: hosszú vagy rövid magánhangzó? ' +
-    '*** Minden héten új szavak várnak! Jó játékot! ***      ';
+  function scrollText() {
+    var ch = hero();
+    return '*** Szia! Én vagyok ' + ch.name + ', ' + ch.desc + '. *** Figyeld, milyen szót mond a gép, írd be helyesen, és segíts átjutni az akadályokon! ' +
+      '*** Árok: egybe vagy külön? *** Pacni, a tintapaca: j vagy ly? *** Betűkocka-fal: hasonulás *** Dupla bokor: dupla mássalhangzó *** Cinege: hosszú vagy rövid magánhangzó? ' +
+      '*** A Beállításokban másik figurát is választhatsz! *** Minden héten új szavak várnak! Jó játékot! ***      ';
+  }
 
   S.title = {
     enter: function () { this.sel = this.sel || 0; this.t = 0; this.scroll = 0; Audio.duck(0.6); },
@@ -165,7 +176,7 @@
         F.draw(ctx, '! Nincs magyar felolvasó hang – lásd: Hogyan játssz?', W / 2, 140, C.yellow, 1, { align: 'center', outline: C.ink });
       }
       // szinuszos szövegfolyam (demoscene-hangulat)
-      var text = SCROLL, x0 = W - (this.scroll % (F.measure(text, 1) + W));
+      var text = scrollText(), x0 = W - (this.scroll % (F.measure(text, 1) + W));
       var px = x0;
       for (i = 0; i < text.length; i++) {
         var cw = F.measure(text[i], 1) + 1;
@@ -299,10 +310,14 @@
     rows: function () {
       var s = Store.data.settings, self = this;
       function onoff(v) { return v ? 'BE' : 'KI'; }
+      var ch = hero(), L = HT.Chars.list;
       return [
+        { l: 'Karakter', v: ch.name + ' (' + ch.species + ')',
+          open: function () { HT.go('chars'); },
+          ch: function (d) { var i = L.indexOf(ch); HT.setCharacter(L[(i + (d || 1) + L.length) % L.length].id); } },
         { l: 'Zene', v: onoff(s.music), ch: function () { s.music = !s.music; Audio.setMusic(s.music); } },
         { l: 'Hangeffektek', v: onoff(s.sfx), ch: function () { s.sfx = !s.sfx; Audio.setSfx(s.sfx); } },
-        { l: 'Felolvasó hang', v: Speech.voiceName(), ch: function (d) { var v = Speech.cycleVoice(d || 1); if (v) { s.voiceURI = v.voiceURI; Speech.say('Szia! Én vagyok Pamacs.'); } } },
+        { l: 'Felolvasó hang', v: Speech.voiceName(), ch: function (d) { var v = Speech.cycleVoice(d || 1); if (v) { s.voiceURI = v.voiceURI; Speech.say('Szia! Én vagyok ' + hero().name + '.'); } } },
         { l: 'Beszéd tempója', v: (RATES.filter(function (r) { return r[0] === s.rate; })[0] || RATES[1])[1], ch: function (d) { var i = RATES.findIndex(function (r) { return r[0] === s.rate; }); i = (i + (d || 1) + RATES.length) % RATES.length; s.rate = RATES[i][0]; Speech.rate = s.rate; Speech.say('gólya'); } },
         { l: 'Példamondat is', v: onoff(s.sentence), ch: function () { s.sentence = !s.sentence; } },
         { l: 'Szavak körönként', v: String(s.wordsPerRound), ch: function (d) { var i = COUNTS.indexOf(s.wordsPerRound); i = (i + (d || 1) + COUNTS.length) % COUNTS.length; s.wordsPerRound = COUNTS[i]; } },
@@ -328,6 +343,7 @@
       if (e.key === 'Escape') { Audio.play('back'); HT.go('title'); return true; }
       var ns = navKey(e, this.sel, r.length);
       if (ns !== this.sel) { this.sel = ns; this.confirmReset = 0; return true; }
+      if ((e.key === 'Enter' || e.key === ' ') && r[this.sel].open) { Audio.play('select'); r[this.sel].open(); return true; }
       if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowRight') { this.activate(this.sel, 1); return true; }
       if (e.key === 'ArrowLeft') { this.activate(this.sel, -1); return true; }
       return false;
@@ -336,17 +352,146 @@
       getRunner().draw(ctx, 50, 0.5);
       header(ctx, 'Beállítások');
       var r = this.rows();
-      var x = 34, w = W - 68, y = 19, rh = 11;
+      var x = 34, w = W - 68, y = 19, rh = 10;
       UI.panel(ctx, x - 6, y - 2, w + 12, r.length * rh + 5, 'dark');
       for (var i = 0; i < r.length; i++) {
         var yy = y + 1 + i * rh;
         var over = UI.inside(x, yy, w, rh);
-        if (over) { UI.cursor = 'pointer'; if (UI.mouse.moved && this.sel !== i) { this.sel = i; this.confirmReset = 0; } if (UI.mouse.clicked) this.activate(i, 1); }
+        if (over) {
+          UI.cursor = 'pointer';
+          if (UI.mouse.moved && this.sel !== i) { this.sel = i; this.confirmReset = 0; }
+          if (UI.mouse.clicked) { if (r[i].open) { Audio.play('select'); r[i].open(); return; } this.activate(i, 1); }
+        }
         if (i === this.sel) { ctx.fillStyle = 'rgba(246,185,59,0.3)'; ctx.fillRect(x - 2, yy - 1, w + 4, rh); }
         F.draw(ctx, r[i].l, x + 2, yy - 3, r[i].danger ? '#ff9a9a' : C.white, 1);
         if (r[i].v) F.draw(ctx, r[i].v, x + w - 4, yy - 3, i === this.sel ? C.yellow : C.lilac, 1, { align: 'right' });
       }
-      F.draw(ctx, '↑↓ választás · ←→ / Enter: módosítás', W / 2, H - 12, C.white, 1, { align: 'center', outline: C.ink });
+      var hint = r[this.sel] && r[this.sel].open ? '↑↓ választás · ←→: lapozás · Enter: figuraválasztó' : '↑↓ választás · ←→ / Enter: módosítás';
+      F.draw(ctx, hint, W / 2, H - 12, C.white, 1, { align: 'center', outline: C.ink });
+    }
+  };
+
+  /* =====================================================================
+     FIGURAVÁLASZTÓ (Beállítások › Karakter)
+     ===================================================================== */
+  var GRID = { x: 6, y: 20, cw: 38, chh: 43, gap: 1, cols: 5 };
+  // bemutató: a kiválasztott figura körbe-körbe fut, ugrik, lehajol, ujjong
+  var DEMO = [['run', 1.6], ['jump', 0], ['run', 1.0], ['crouch', 0.9], ['run', 0.8], ['cheer', 1.7], ['idle', 1.2]];
+
+  S.chars = {
+    enter: function () {
+      var L = HT.Chars.list;
+      this.t = 0;
+      this.sel = Math.max(0, L.indexOf(hero()));
+      this.solid = [{ x0: -1e9, x1: 1e9, top: GY }];
+      this.fx = new HT.Particles();
+      this.cells = L.map(function (c, i) {
+        var h = new HT.Hero(0, c.id);
+        h.t = i * 0.41; h.blinkT = 0.4 + (i * 0.37) % 2.5; h.flapPh = i * 1.3;
+        return h;
+      });
+      this.startDemo();
+    },
+    startDemo: function () {
+      var h = new HT.Hero(0, HT.Chars.list[this.sel].id);
+      h.dust = this.fx;
+      this.fx.list.length = 0;
+      this.demo = h; this.dStep = -1; this.nextStep();
+    },
+    nextStep: function () {
+      var h = this.demo;
+      this.dStep = (this.dStep + 1) % DEMO.length; this.dT = 0;
+      var k = DEMO[this.dStep][0];
+      h.mode = k === 'crouch' ? 'crouch' : k === 'cheer' ? 'cheer' : 'normal';
+      h.vx = (k === 'run' || k === 'jump') ? 62 : 0;
+      if (k === 'jump') h.jump(135, 62);
+    },
+    move: function (ns) {
+      ns = HT.clamp(ns, 0, HT.Chars.list.length - 1);
+      if (ns !== this.sel) { this.sel = ns; Audio.play('move'); this.startDemo(); }
+    },
+    choose: function (i) {
+      var c = HT.Chars.list[i];
+      if (i !== this.sel) { this.sel = i; this.startDemo(); }
+      HT.setCharacter(c.id);
+      Audio.play('select');
+      this.dStep = DEMO.findIndex(function (d) { return d[0] === 'cheer'; }) - 1; this.nextStep();   // örömében ujjong
+      Speech.say('Szia! Én vagyok ' + c.name + '!');
+    },
+    update: function (dt) {
+      this.t += dt;
+      getRunner().update(dt, false);
+      for (var i = 0; i < this.cells.length; i++) this.cells[i].update(dt, this.solid);
+      var h = this.demo, st = DEMO[this.dStep];
+      this.dT += dt;
+      if (st[0] === 'cheer' && h.onGround) h.jump(110, 0);
+      var done = st[0] === 'jump' ? (this.dT > 0.1 && h.onGround) : (this.dT >= st[1] && (st[0] !== 'cheer' || h.onGround));
+      if (done) this.nextStep();
+      h.update(dt, this.solid);
+      this.fx.update(dt);
+    },
+    onKey: function (e) {
+      var n = HT.Chars.list.length, c = GRID.cols;
+      if (e.key === 'Escape') { Audio.play('back'); HT.go('settings'); return true; }
+      if (e.key === 'ArrowRight' || e.key === 'd') { this.move((this.sel + 1) % n); return true; }
+      if (e.key === 'ArrowLeft' || e.key === 'a') { this.move((this.sel - 1 + n) % n); return true; }
+      if (e.key === 'ArrowDown' || e.key === 's') { if (this.sel + c < n) this.move(this.sel + c); return true; }
+      if (e.key === 'ArrowUp' || e.key === 'w') { if (this.sel - c >= 0) this.move(this.sel - c); return true; }
+      if (e.key === 'Enter' || e.key === ' ') { this.choose(this.sel); return true; }
+      return false;
+    },
+    draw: function (ctx) {
+      getRunner().draw(ctx, 50, 0.5);
+      header(ctx, 'Válassz figurát!');
+      var L = HT.Chars.list, curId = HT.Chars.currentId(), G = GRID, t = this.t;
+      // rács
+      for (var i = 0; i < L.length; i++) {
+        var x = G.x + (i % G.cols) * (G.cw + G.gap), y = G.y + Math.floor(i / G.cols) * (G.chh + G.gap);
+        var chosen = L[i].id === curId, focus = i === this.sel;
+        if (UI.inside(x, y, G.cw, G.chh)) {
+          UI.cursor = 'pointer';
+          if (UI.mouse.moved) this.move(i);
+          if (UI.mouse.clicked) this.choose(i);
+        }
+        UI.panel(ctx, x, y, G.cw, G.chh, chosen ? 'mint' : focus ? 'gold' : 'paper');
+        var h = this.cells[i];
+        h.drawAt(ctx, x + G.cw / 2, y + G.chh - 5, 1, L[i].fly ? y + G.chh - 5 : null);
+        if (chosen) { ctx.fillStyle = C.green; ctx.fillRect(x + G.cw - 10, y + 2, 8, 8); F.draw(ctx, '✓', x + G.cw - 6, y - 1, C.white, 1, { align: 'center' }); }
+        if (focus) {
+          ctx.fillStyle = Math.floor(t * 4) % 2 ? C.yellow : C.gold;
+          ctx.fillRect(x - 1, y - 1, G.cw + 2, 1); ctx.fillRect(x - 1, y + G.chh, G.cw + 2, 1);
+          ctx.fillRect(x - 1, y - 1, 1, G.chh + 2); ctx.fillRect(x + G.cw, y - 1, 1, G.chh + 2);
+        }
+      }
+      // bemutató panel
+      var c = L[this.sel], px = 204, py = 20, pw = 110, ph = 146;
+      UI.panel(ctx, px, py, pw, ph, 'dark');
+      var wx = px + 4, wy = py + 4, ww = pw - 8, wh = 92, gy = wy + wh - 10;
+      ctx.save();
+      ctx.beginPath(); ctx.rect(wx, wy, ww, wh); ctx.clip();
+      ctx.fillStyle = C.skyL; ctx.fillRect(wx, wy, ww, wh);
+      ctx.fillStyle = C.haze; ctx.fillRect(wx, gy - 14, ww, 14);
+      var d = this.demo, off = Math.floor(d.x * 2);
+      ctx.fillStyle = C.cloud;
+      for (var k = 0; k < 3; k++) {
+        var cx = wx + ((k * 47 - Math.floor(off * 0.25)) % (ww + 30) + ww + 30) % (ww + 30) - 15;
+        ctx.fillRect(cx, wy + 8 + k * 9, 14, 3); ctx.fillRect(cx + 3, wy + 6 + k * 9, 7, 2);
+      }
+      ctx.fillStyle = C.greenM; ctx.fillRect(wx, gy, ww, 10);
+      ctx.fillStyle = C.greenL; ctx.fillRect(wx, gy, ww, 2);
+      for (var g = -(off % 16); g < ww + 16; g += 16) {
+        ctx.fillStyle = C.greenD; ctx.fillRect(wx + g, gy + 5, 2, 2); ctx.fillRect(wx + g + 9, gy + 7, 2, 1);
+        ctx.fillStyle = C.pink; ctx.fillRect(wx + g + 5, gy - 1, 2, 2);
+      }
+      var footY = gy + 1 + Math.round((d.y - GY) * 2);
+      var shadow = (!d.onGround || d.hoverK > 1.5) && d.mode !== 'sit' ? gy + 1 : null;
+      d.drawAt(ctx, wx + ww / 2 - 4, footY, 2, shadow);
+      ctx.restore();
+      F.draw(ctx, c.name, px + pw / 2, wy + wh + 1, C.yellow, 2, { align: 'center', outline: C.ink });
+      F.draw(ctx, c.desc, px + pw / 2, wy + wh + 25, C.white, 1, { align: 'center' });
+      F.draw(ctx, c.trait, px + pw / 2, wy + wh + 36, c.fly ? C.greenL : C.lilac, 1, { align: 'center' });
+      if (UI.inside(px, py, pw, ph)) { UI.cursor = 'pointer'; if (UI.mouse.clicked) this.choose(this.sel); }
+      F.draw(ctx, '←→↑↓ választás · Enter: ez legyen!', G.x + (G.cols * (G.cw + G.gap)) / 2, H - 13, C.white, 1, { align: 'center', outline: C.ink });
     }
   };
 
@@ -383,10 +528,11 @@
       UI.panel(ctx, 8, 20, W - 16, 146, 'paper');
       var x = 18, y = 25, t = this.t, mw = W - 36;
       if (this.page === 0) {
+        var ch = hero();
         paragraphs(ctx, [
-          ['Pamacs, a kis róka magától fut a réten.', C.purpleD],
+          [ch.name + ', ' + ch.desc + ' magától ' + ch.verb + ' a réten.', C.purpleD],
           'Ha akadályhoz ér, megáll, és a gép felolvas egy szót (utána egy példamondatot is).',
-          'Írd be helyesen, és nyomj Entert! Ha jó, Pamacs átjut az akadályon.',
+          'Írd be helyesen, és nyomj Entert! Ha jó, ' + ch.name + ' átjut az akadályon.',
           'Ha hibázol, megmutatom a helyes alakot. Írd le helyesen – utána a kör újraindul, újrakevert szavakkal.',
           '',
           ['Tab: a szó újrahallgatása · Esc: szünet · M: zene', C.purpleD],

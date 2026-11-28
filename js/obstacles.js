@@ -127,7 +127,7 @@
       g.fx.burst(h.x, h.y - 14, 6, 'spark', { cols: [C.yellow, C.white], speed: 30, g: 0, life: 0.6 });
       yield* until(function () { return h.onGround; }, 2);
       HT.Store.data.player.counters.jump++;
-      g.praise(this.right + 10, 'Átugrottad!');
+      g.praise(this.right + 10, h.ch.fly ? 'Átrepülted!' : 'Átugrottad!');
     } else {
       // egybeírás: híd épül
       this.buildPlanks(false);

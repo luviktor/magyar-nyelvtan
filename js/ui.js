@@ -26,7 +26,9 @@
     paper: { bg: '#fff6e0', hi: '#ffffff', sh: '#e8d3a8', bd: '#8f5a2b' },
     dark:  { bg: '#262056', hi: '#3d3585', sh: '#1a1540', bd: '#8a7fe0' },
     glass: { bg: 'rgba(28,22,60,0.82)', hi: 'rgba(120,110,220,0.5)', sh: 'rgba(0,0,0,0.3)', bd: '#a6acff' },
-    wood:  { bg: '#c98a4b', hi: '#e2a96a', sh: '#9a6432', bd: '#5c3a1e' }
+    wood:  { bg: '#c98a4b', hi: '#e2a96a', sh: '#9a6432', bd: '#5c3a1e' },
+    mint:  { bg: '#dcf5e2', hi: '#ffffff', sh: '#a9dcb8', bd: '#3f9c4a' },
+    gold:  { bg: '#ffeab0', hi: '#fff8dc', sh: '#e8c66a', bd: '#f6b93b' }
   };
   UI.panel = function (ctx, x, y, w, h, style) {
     var s = STY[style || 'paper'];

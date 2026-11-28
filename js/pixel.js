@@ -93,7 +93,10 @@
   PB.prototype.outline = function (col, diag) {
     var c = typeof col === 'number' ? col : u32(col || C.ink);
     var w = this.w, h = this.h, d = this.data;
-    var out = new Uint32Array(d);
+    // a második puffert újrahasznosítjuk (a figurák minden képkockában újrarajzolódnak)
+    var out = this.spare && this.spare.length === d.length ? this.spare : new Uint32Array(d.length);
+    out.set(d);
+    this.spare = d;
     for (var y = 0; y < h; y++) {
       for (var x = 0; x < w; x++) {
         var i = y * w + x;

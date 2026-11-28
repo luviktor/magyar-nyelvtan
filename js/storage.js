@@ -7,7 +7,7 @@
       settings: {
         music: true, sfx: true, voiceURI: null, rate: 0.85,
         wordsPerRound: 8, crt: true, requireCorrection: true, showCategory: true,
-        sentence: true, setId: null, showWord: false
+        sentence: true, setId: null, showWord: false, character: 'fox'
       },
       player: {
         xp: 0, stars: 0, rounds: 0, bestStreak: 0, streak: 0,
