@@ -4,13 +4,26 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Betűfutam – helyesírás-kaland</title>
-<link rel="icon" href="data:,">
+<!-- Kezdőképernyőre telepítve teljes képernyőn, fekvő módban indul (manifest) -->
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1b1630">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body class="loading">
   <div id="stage">
     <canvas id="screen" width="320" height="180"></canvas>
     <div id="crt"></div>
+  </div>
+
+  <!-- Álló telefonon látszik: fektetve teljes képernyőn fut a játék -->
+  <div id="rotate">
+    <div class="phone"></div>
+    <p class="big">Fordítsd el a telefont!</p>
+    <p>Fekvő helyzetben, teljes képernyőn játszhatsz.</p>
+    <p class="small">(vagy koppints ide)</p>
   </div>
 
   <!-- Láthatatlan beviteli mező: ez fogadja a billentyűzetről a betűket (ékezetekkel együtt). -->
@@ -50,6 +63,7 @@
   <script src="js/chars/dragon.js"></script>
   <script src="js/obstacles.js"></script>
   <script src="js/ui.js"></script>
+  <script src="js/keyboard.js"></script>
   <script src="js/game.js"></script>
   <script src="js/scenes.js"></script>
   <script src="js/main.js"></script>

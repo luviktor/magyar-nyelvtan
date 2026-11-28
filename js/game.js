@@ -20,8 +20,21 @@
     this.pauseSel = 0;
     this.typer = document.getElementById('typer');
     this.sessionRounds = 0;
+    this.kbK = 0;        // képernyő-billentyűzet becsúszása (0..1)
+    this.worldOY = 0;    // a pálya függőleges eltolása, amíg a billentyűzet kint van
+    var self = this;
+    this.kb = {          // a képernyő-billentyűzet műveletei
+      onChar: function (c) { self.insertText(c, 'type'); },
+      onBack: function () { self.backspace(); },
+      onEnter: function () { if (self.state === 'challenge') self.submit(); else if (self.state === 'feedback') self.confirmFeedback(); },
+      onReplay: function () { if (self.state === 'challenge') self.replay(); else if (self.fail) Speech.sayWord(self.fail.item.w, false); },
+      speaking: false
+    };
     HT.game = this;
   }
+
+  // ennyivel tolódik fel a pálya gépeléskor, hogy a talaj épp a billentyűzet fölött legyen
+  var KB_SHIFT = GY - (HT.Keyboard.Y - 3);
 
   /* ------------------------------------------------------------ kör felépítése */
   Game.prototype.startRound = function (mustInclude, retry) {
@@ -96,6 +109,7 @@
     var ob = this.obs[this.idx];
     this.ch = { ob: ob, item: ob.item, start: this.t, speechEnd: null, replays: 0, bad: 0, wobble: 0 };
     this.typer.value = '';
+    HT.Keyboard.reset();
     this.focusTyper();
     this.setState('challenge');
     Audio.duck(0.12);
@@ -120,19 +134,42 @@
     this.speakCurrent();
   };
 
+  // Billentyűzettel a rejtett beviteli mező kapja a betűket; érintéses módban viszont nem kaphat
+  // fókuszt (különben feljönne a rendszer-billentyűzet) – ott a képernyő-billentyűzet ír bele.
   Game.prototype.focusTyper = function () {
     var ty = this.typer;
     ty.disabled = false;
+    if (HT.touchUI) { if (document.activeElement === ty) ty.blur(); return; }
     try { ty.focus({ preventScroll: true }); } catch (e) { ty.focus(); }
   };
 
-  Game.prototype.insertText = function (s) {
+  // gépel-e most a játékos (kell-e a beviteli mező / képernyő-billentyűzet)
+  Game.prototype.typing = function () {
+    return !this.paused && (this.state === 'challenge' || (this.state === 'feedback' && !!this.fail && this.fail.needType));
+  };
+
+  // váltás érintés <-> billentyűzet között (main.js hívja)
+  Game.prototype.onInputMode = function () {
+    if (this.typing()) this.focusTyper();
+  };
+
+  Game.prototype.insertText = function (s, sound) {
     var ty = this.typer;
     var a = ty.selectionStart || ty.value.length, b = ty.selectionEnd || a;
     ty.value = ty.value.slice(0, a) + s + ty.value.slice(b);
     ty.selectionStart = ty.selectionEnd = a + s.length;
     this.focusTyper();
-    Audio.play('accent');
+    Audio.play(sound || 'accent');
+  };
+
+  Game.prototype.backspace = function () {
+    var ty = this.typer, v = ty.value;
+    var a = ty.selectionStart, b = ty.selectionEnd;
+    if (a === null || a === undefined) a = b = v.length;
+    if (a === b) { if (a === 0) return; a--; }
+    ty.value = v.slice(0, a) + v.slice(b);
+    ty.selectionStart = ty.selectionEnd = a;
+    Audio.play('erase');
   };
 
   Game.prototype.submit = function () {
@@ -162,7 +199,7 @@
       this.pop.add('+' + pts, this.hero.x, GY - 44, C.white, 1, 1.2);
       this.pop.add(item.w.szo, ch.ob.x + ch.ob.w / 2, GY - 84, C.lime, 2, 1.8);
       this.fx.burst(this.hero.x, GY - 30, 10, 'spark', { cols: [C.yellow, C.white], speed: 60, g: 0, life: 0.6 });
-      this.flyStar = { t: 0, x: this.hero.x - this.cam, y: GY - 30 };
+      this.flyStar = { t: 0, x: this.hero.x - this.cam, y: GY - 30 + this.worldOY };
       if (this.streak >= 3 && this.streak % 3 === 0) this.pop.add(this.streak + ' egymás után! ' + HT.pick(PRAISE), this.hero.x + 20, GY - 100, C.orange, 1, 1.6);
       this.newBadges = (this.newBadges || []).concat(Store.checkBadges({ fast: since > 0 && since < 4 && ch.replays === 0 }));
       this.script = ch.ob.success(this);
@@ -306,6 +343,7 @@
     f.wobble = 0;
     f.tip = f.item.w.tipp || f.item.cat.tip;
     this.typer.value = '';
+    HT.Keyboard.reset();
     if (f.needType) this.focusTyper();
     this.setState('feedback');
     Audio.duck(0.12);
@@ -430,8 +468,13 @@
     var cam = Math.round(this.cam);
     var sx = 0, sy = 0;
     if (this.shakeT > 0) { sx = Math.round((Math.random() - .5) * 2 * this.shakeA); sy = Math.round((Math.random() - .5) * 2 * this.shakeA); }
+    // képernyő-billentyűzet: becsúszik alulról, a pálya közben feljebb tolódik
+    var kbOn = HT.touchUI && this.typing();
+    this.kbK = kbOn ? Math.min(1, this.kbK + dt / 0.22) : Math.max(0, this.kbK - dt / 0.22);
+    var kbE = HT.easeInOut(this.kbK);
+    this.worldOY = -Math.round(KB_SHIFT * kbE);
     ctx.save();
-    ctx.translate(sx, sy);
+    ctx.translate(sx, sy + this.worldOY);
     World.drawBackground(ctx, cam, t);
     World.drawDecor(ctx, cam, this.decor, t, true);
     World.drawGround(ctx, cam, this.gaps, t);
@@ -464,6 +507,10 @@
     if (this.state === 'intro') this.drawBanner(ctx);
     if (this.state === 'challenge') this.drawChallenge(ctx);
     if (this.state === 'feedback') this.drawFeedback(ctx);
+    if (this.kbK > 0) {
+      this.kb.speaking = Speech.speaking;
+      HT.Keyboard.draw(ctx, kbE, dt, this.kb);
+    }
     if (this.state === 'results' && this.summary) this.drawResults(ctx, dt);
     if (this.iris) UI.iris(ctx, this.iris.cx, this.iris.cy, this.iris.r);
     if (this.state === 'restart' || this.state === 'leaving') {
@@ -500,6 +547,11 @@
     // pontszám
     F.draw(ctx, String(this.score), W - 52, 0, C.white, 1, { align: 'right' });
     F.draw(ctx, 'pont', W - 49, 0, C.lilac, 1);
+    // szünet gomb – csak érintéses módban (ott nincs Esc); billentyűzettel az Esc a szünet
+    var canPause = HT.touchUI && !this.paused && ['intro', 'run', 'approach', 'challenge', 'resolve', 'feedback'].indexOf(this.state) >= 0;
+    if (canPause && UI.button(ctx, W - 16, 1, 14, 11, '', {
+      icon: function (c, x, y, f) { c.fillStyle = f ? C.ink : C.white; c.fillRect(x + 4, y + 3, 2, 5); c.fillRect(x + 8, y + 3, 2, 5); }
+    })) this.pause();
     // szorzó
     if (this.streak >= 2) {
       var mult = (1 + Math.min(this.streak - 1, 10) * 0.1).toFixed(1).replace('.', ',');
@@ -528,6 +580,7 @@
 
   /* A feladat panel: hangszóró, beviteli mező, ékezetek */
   Game.prototype.drawChallenge = function (ctx) {
+    if (HT.touchUI) { this.drawChallengeTouch(ctx); return; }
     var ch = this.ch, s = Store.data.settings;
     var wob = ch.wobble > 0 ? Math.round(Math.sin(this.t * 60) * 3) : 0;
     var px = 46 + wob, py = 17, pw = 228, ph = 70;
@@ -557,8 +610,28 @@
     if (UI.button(ctx, px + pw - 56, by, 50, 13, 'Kész ↵', { color: '#3f9c4a', hi: '#8fd463', sh: '#256338' })) this.submit();
   };
 
+  /* Érintéses változat: lapos panel felül (a képernyő-billentyűzet alul van, rajta az ékezetek és a Kész) */
+  Game.prototype.drawChallengeTouch = function (ctx) {
+    var ch = this.ch, s = Store.data.settings;
+    var wob = ch.wobble > 0 ? Math.round(Math.sin(this.t * 60) * 3) : 0;
+    var px = 24 + wob, pw = 272, ph = 40;
+    var py = Math.round(HT.lerp(-ph, 15, HT.easeOutBack(Math.min(1, this.stateT / 0.25))));
+    UI.panel(ctx, px, py, pw, ph, 'paper');
+    var speaking = Speech.speaking;
+    var waves = speaking ? 1 + Math.floor(this.t * 6) % 3 : 3;
+    F.draw(ctx, s.showCategory ? ch.item.cat.name : 'Írd le a szót!', px + 8, py + 1, C.brownD, 1);
+    if (s.showWord && this.t - ch.shownAt < 1.6) F.draw(ctx, ch.item.w.szo, px + pw - 8, py + 1, C.purple, 1, { align: 'right' });
+    else F.draw(ctx, speaking ? 'Figyelj...' : 'Újra hallanád? Koppints a hangszóróra!', px + pw - 8, py + 1, '#a08a6a', 1, { align: 'right' });
+    if (UI.button(ctx, px + 6, py + 14, 24, 22, '', {
+      color: '#3fa7d6', hi: '#7fd3f5', sh: '#2a6fa8', focus: speaking,
+      icon: function (c, x, y, f) { UI.speaker(c, x + 5, y + 5, f ? C.ink : C.white, waves); }
+    })) this.replay();
+    UI.textField(ctx, px + 34, py + 14, pw - 40, 22, this.typer.value, this.typer.selectionStart, { scale: 2, placeholder: 'Írd be, amit hallasz...' });
+  };
+
   Game.prototype.drawFeedback = function (ctx) {
     var f = this.fail, s = Store.data.settings;
+    if (HT.touchUI && f.needType) { this.drawFeedbackTouch(ctx); return; }
     var wob = f.wobble > 0 ? Math.round(Math.sin(this.t * 60) * 3) : 0;
     var k = Math.min(1, this.stateT / 0.3);
     var px = 24 + wob, pw = 272;
@@ -585,13 +658,39 @@
       by += 26;
       F.draw(ctx, 'Enter: tovább · Tab: meghallgatom', px + pw / 2, by - 1, '#a08a6a', 1, { align: 'center' });
     } else {
-      if (UI.button(ctx, px + pw / 2 - 50, by + 2, 100, 14, 'Újra! (Enter)', { color: '#3f9c4a', hi: '#8fd463', sh: '#256338' })) this.confirmFeedback();
+      if (UI.button(ctx, px + pw / 2 - 50, by + 2, 100, 14, HT.touchUI ? 'Újra!' : 'Újra! (Enter)', { color: '#3f9c4a', hi: '#8fd463', sh: '#256338' })) this.confirmFeedback();
     }
     if (f.needType) {
       // ékezetek a javításhoz
       var ax = px + pw + 4;
       if (ax + 15 < W) for (var a = 0; a < ACCENTS.length; a++) if (UI.button(ctx, ax, py + 4 + a * 12, 14, 11, ACCENTS[a], { color: '#8f5a2b', hi: '#b77b3e', sh: '#5c3a1e' })) this.insertText(ACCENTS[a]);
     }
+  };
+
+  /* Érintéses változat (javítás beírása): tömörebb panel, hogy a billentyűzet fölött elférjen */
+  Game.prototype.drawFeedbackTouch = function (ctx) {
+    var f = this.fail;
+    var wob = f.wobble > 0 ? Math.round(Math.sin(this.t * 60) * 3) : 0;
+    var px = 24 + wob, pw = 272;
+    var lines = F.wrap(f.tip, pw - 16, 1);
+    var nl = Math.min(3, lines.length);
+    var ph = 39 + nl * 10 + 28;
+    var py = Math.round(HT.lerp(-ph, 3, HT.easeOutBack(Math.min(1, this.stateT / 0.3))));
+    UI.panel(ctx, px, py, pw, ph, 'paper');
+    // amit írt
+    F.draw(ctx, 'Te ezt írtad:', px + 8, py + 1, '#a08a6a', 1);
+    var tw = f.diff.typed.length ? UI.diffText(ctx, f.diff.typed, px + 80, py + 1, 1, C.brownD, C.red, '#ffd0d0', true) : F.draw(ctx, '(semmit)', px + 80, py + 1, C.red, 1);
+    if (px + 80 + tw + 12 < px + pw - 8 - F.measure('Hoppá!', 1)) F.draw(ctx, 'Hoppá!', px + pw - 8, py + 1, C.redD, 1, { align: 'right' });
+    // helyesen
+    F.draw(ctx, 'Helyesen:', px + 8, py + 19, '#a08a6a', 1);
+    var sc = F.measure(f.item.w.szo, 2) > pw - 90 ? 1 : 2;
+    UI.diffText(ctx, f.diff.correct, px + 80, sc === 2 ? py + 12 : py + 19, sc, C.green, C.green, '#c9f5c2', true);
+    // tipp
+    for (var i = 0; i < nl; i++) F.draw(ctx, lines[i], px + 8, py + 37 + i * 10, C.brownD, 1);
+    // javítás
+    var by = py + 39 + nl * 10 + 2;
+    F.draw(ctx, 'Írd le helyesen:', px + 8, by + 5, C.purpleD, 1);
+    UI.textField(ctx, px + 96, by, pw - 104, 22, this.typer.value, this.typer.selectionStart, { scale: 2, bad: f.wobble > 0 });
   };
 
   Game.prototype.drawResults = function (ctx, dt) {
@@ -630,8 +729,8 @@
     F.draw(ctx, S.mast.done + '/' + S.mast.total + ' begyakorolva', px + 80, y, C.white, 1);
     y += 14;
     if (S.t > 1) {
-      if (UI.button(ctx, px + 10, y, 92, 14, 'Új kör (Enter)', { color: '#3f9c4a', hi: '#8fd463', sh: '#256338' })) this.nextRound();
-      if (UI.button(ctx, px + pw - 84, y, 74, 14, 'Menü (Esc)', {})) this.quit();
+      if (UI.button(ctx, px + 10, y, 92, 14, HT.touchUI ? 'Új kör' : 'Új kör (Enter)', { color: '#3f9c4a', hi: '#8fd463', sh: '#256338' })) this.nextRound();
+      if (UI.button(ctx, px + pw - 84, y, 74, 14, HT.touchUI ? 'Menü' : 'Menü (Esc)', {})) this.quit();
     }
   };
 

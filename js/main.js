@@ -6,12 +6,58 @@
   ctx.imageSmoothingEnabled = false;
   var typer = document.getElementById('typer');
   var crt = document.getElementById('crt');
+  var rotateBox = document.getElementById('rotate');
   var scene = null, sceneName = '';
   var scale = 1;
+
+  /* ---------------- érintőképernyő / billentyűzet ----------------
+     HT.touchUI: érintéssel játszik-e (telefon, tablet). Ilyenkor a játék saját képernyő-billentyűzete
+     jelenik meg, a rendszer-billentyűzet nem (az fekvő módban a kép nagy részét eltakarná, és a
+     szójavaslataival "segítene" a helyesírásban). Ha valódi billentyűt nyomnak, visszavált. */
+  function mq(q) { return !!(window.matchMedia && window.matchMedia(q).matches); }
+  HT.touchUI = mq('(hover: none) and (pointer: coarse)');
+  HT.setTouchUI = function (v) {
+    v = !!v;
+    if (HT.touchUI === v) return;
+    HT.touchUI = v;
+    typer.readOnly = v;            // biztosíték: érintéses módban a rendszer-billentyűzet ne jöjjön fel
+    if (v && document.activeElement === typer) typer.blur();
+    resize();
+    if (sceneName === 'game' && scene.g) scene.g.onInputMode();
+  };
+  typer.readOnly = HT.touchUI;
+
+  /* ---------------- teljes képernyő fekvő módban ----------------
+     A böngésző csak felhasználói műveletre (koppintásra) enged teljes képernyőt, ezért: ha a telefon
+     fekvő helyzetben van, az első koppintás teljes képernyőre vált, és fekvő módba rögzíti a kijelzőt.
+     (A kezdőképernyőre telepített alkalmazás – manifest.webmanifest – eleve teljes képernyőn, fekve indul.) */
+  function landscape() { return window.innerWidth > window.innerHeight; }
+  function fullscreenNow() {
+    return !!(document.fullscreenElement || document.webkitFullscreenElement) || mq('(display-mode: fullscreen)');
+  }
+  function lockLandscape() {
+    try { if (screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(function () { }); } catch (e) { }
+  }
+  HT.enterFullscreen = function () {
+    if (fullscreenNow()) return;
+    var el = document.documentElement;
+    var req = el.requestFullscreen || el.webkitRequestFullscreen;
+    if (!req) return;
+    try {
+      var p = req.call(el, { navigationUI: 'hide' });
+      if (p && p.then) p.then(lockLandscape, function () { }); else lockLandscape();
+    } catch (e) { }
+  };
 
   /* ---------------- méretezés (egész szorzó, ha lehet) ---------------- */
   function resize() {
     var vw = window.innerWidth, vh = window.innerHeight;
+    // álló telefonon túl kicsi lenne a kép: "fordítsd el" kérés (tableten álló helyzetben is elfér)
+    var portrait = HT.touchUI && vh > vw && vw / W < 2;
+    if (portrait !== document.body.classList.contains('portrait')) {
+      document.body.classList.toggle('portrait', portrait);
+      if (portrait && sceneName === 'game' && scene.g && !scene.g.paused) scene.g.pause();
+    }
     var s = Math.min(vw / W, vh / H);
     scale = s >= 2 ? Math.floor(s) : s;
     if (/[?&]shot=1/.test(location.search)) { scale = 2.5; document.body.style.alignItems = 'flex-start'; document.body.style.justifyContent = 'flex-start'; }
@@ -23,6 +69,7 @@
     crt.style.setProperty('--sl', Math.max(1, Math.round(px / 3)) + 'px');
   }
   window.addEventListener('resize', resize);
+  document.addEventListener('fullscreenchange', resize);
   resize();
 
   HT.applyCRT = function () { crt.classList.toggle('on', !!Store.data.settings.crt); };
@@ -50,29 +97,59 @@
     try { var u = new SpeechSynthesisUtterance(' '); u.volume = 0; window.speechSynthesis.speak(u); } catch (e) { }
   };
 
-  /* ---------------- bemenet ---------------- */
+  /* ---------------- bemenet ----------------
+     Egér és érintés közösen (Pointer Events). Érintésnél a koppintás után a böngésző azonnal
+     "pointerleave"-et küld – ezért a pozíciót csak egérnél töröljük kilépéskor, érintésnél pedig a
+     kattintás feldolgozása után (UI.mouse.lift). Több ujj: minden lenyomás külön bekerül a UI.taps-be. */
   function toLocal(e) {
     var r = canvas.getBoundingClientRect();
     return { x: (e.clientX - r.left) / r.width * W, y: (e.clientY - r.top) / r.height * H };
   }
   canvas.addEventListener('pointermove', function (e) {
     var p = toLocal(e);
-    UI.mouse.x = p.x; UI.mouse.y = p.y; UI.mouse.moved = true;
+    var pt = UI.pointers[e.pointerId];
+    if (pt) { pt.x = p.x; pt.y = p.y; }
+    if (e.pointerId === UI.mouse.id || (!UI.mouse.down && e.pointerType === 'mouse')) {
+      UI.mouse.x = p.x; UI.mouse.y = p.y; UI.mouse.moved = true;
+    }
   });
   canvas.addEventListener('pointerdown', function (e) {
     var p = toLocal(e);
-    UI.mouse.x = p.x; UI.mouse.y = p.y; UI.mouse.down = true;
+    if (e.pointerType !== 'mouse') HT.setTouchUI(true);
+    UI.pointers[e.pointerId] = { x: p.x, y: p.y };
+    UI.taps.push({ x: p.x, y: p.y, id: e.pointerId });
+    UI.mouse.x = p.x; UI.mouse.y = p.y; UI.mouse.down = true; UI.mouse.id = e.pointerId;
+    UI.mouse.lift = e.pointerType !== 'mouse';
     e.preventDefault();
   });
-  window.addEventListener('pointerup', function (e) {
-    if (UI.mouse.down) { UI.mouse.clicked = true; }
+  function pointerEnd(e, cancel) {
+    delete UI.pointers[e.pointerId];
+    if (e.pointerId !== UI.mouse.id) return false;
+    if (UI.mouse.down && !cancel) UI.mouse.clicked = true;
     UI.mouse.down = false;
+    return true;
+  }
+  window.addEventListener('pointerup', function (e) {
+    pointerEnd(e, false);
     if (!HT.activated && sceneName === 'boot') HT.Scenes.boot.activate();
+    // koppintás fekvő telefonon (vagy a "fordítsd el" képernyőn): teljes képernyő + fekvő rögzítés
+    if (e.pointerType !== 'mouse' && HT.touchUI && (landscape() || document.body.classList.contains('portrait'))) HT.enterFullscreen();
   });
-  canvas.addEventListener('pointerleave', function () { UI.mouse.x = -1; UI.mouse.y = -1; });
+  window.addEventListener('pointercancel', function (e) { pointerEnd(e, true); });
+  canvas.addEventListener('pointerleave', function (e) {
+    if (e.pointerType === 'mouse' && !UI.mouse.down) { UI.mouse.x = -1; UI.mouse.y = -1; }
+  });
   canvas.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+  if (rotateBox) rotateBox.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+
+  // valódi (fizikai) billentyű? – a rendszer-billentyűzetek gyakran "Unidentified"/229 kódot küldenek
+  function physicalKey(e) {
+    if (e.isComposing || e.keyCode === 229 || !e.key || e.key === 'Unidentified') return false;
+    return e.key.length === 1 || /^(Enter|Backspace|Escape|Tab|Arrow)/.test(e.key);
+  }
 
   window.addEventListener('keydown', function (e) {
+    if (HT.touchUI && physicalKey(e)) HT.setTouchUI(false);
     if (!HT.activated && sceneName !== 'boot') HT.activate();
     if (e.key === 'm' && document.activeElement !== typer && sceneName !== 'boot') {
       var s = Store.data.settings; s.music = !s.music; HT.Audio.setMusic(s.music); Store.save();

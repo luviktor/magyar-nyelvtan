@@ -51,10 +51,13 @@
     return sel;
   }
 
+  /* Fejléc vissza-gombbal (érintőképernyőn nincs Esc). true, ha a vissza gombra kattintottak/koppintottak. */
   function header(ctx, title) {
     ctx.fillStyle = 'rgba(28,22,60,0.7)'; ctx.fillRect(0, 0, W, 16);
     F.draw(ctx, title, W / 2, 1, C.yellow, 1, { align: 'center', outline: C.ink });
-    F.draw(ctx, 'Esc: vissza', W - 4, 1, C.lilac, 1, { align: 'right' });
+    var lbl = HT.touchUI ? '← Vissza' : 'Esc: vissza', bw = F.measure(lbl, 1) + 10;
+    if (UI.button(ctx, W - bw - 2, 1, bw, 13, lbl, {})) { Audio.play('back'); return true; }
+    return false;
   }
 
   /* =====================================================================
@@ -98,7 +101,7 @@
         F.draw(ctx, 'TÖLTÉS...', 20, cy + 12, c, 1);
       } else {
         if (Math.floor(this.t * 2.5) % 2 === 0) { ctx.fillStyle = c; ctx.fillRect(20, cy + 3, 6, 8); }
-        if (Math.floor(this.t * 1.5) % 2 === 0) F.draw(ctx, 'NYOMJ ENTERT VAGY KATTINTS!', W / 2, H - 34, C.yellow, 1, { align: 'center' });
+        if (Math.floor(this.t * 1.5) % 2 === 0) F.draw(ctx, HT.touchUI ? 'KOPPINTS A KEZDÉSHEZ!' : 'NYOMJ ENTERT VAGY KATTINTS!', W / 2, H - 34, C.yellow, 1, { align: 'center' });
       }
       if (UI.mouse.clicked) this.activate();
     }
@@ -216,7 +219,7 @@
     },
     draw: function (ctx) {
       getRunner().draw(ctx, 50, 0.45);
-      header(ctx, 'Szókészlet választása');
+      if (header(ctx, 'Szókészlet választása')) { HT.go('title'); return; }
       var act = Words.activeSet();
       var y = 22, rowH = 26;
       var start = Math.max(0, Math.min(this.sel - 2, this.list.length - 5));
@@ -256,7 +259,7 @@
     },
     draw: function (ctx) {
       getRunner().draw(ctx, 50, 0.5);
-      header(ctx, 'Kitüntetések és haladás');
+      if (header(ctx, 'Kitüntetések és haladás')) { HT.go('title'); return; }
       var B = Store.BADGES, P = Store.data.player;
       UI.panel(ctx, 6, 20, 130, 98, 'dark');
       for (var i = 0; i < B.length; i++) {
@@ -350,7 +353,7 @@
     },
     draw: function (ctx) {
       getRunner().draw(ctx, 50, 0.5);
-      header(ctx, 'Beállítások');
+      if (header(ctx, 'Beállítások')) { HT.go('title'); return; }
       var r = this.rows();
       var x = 34, w = W - 68, y = 19, rh = 10;
       UI.panel(ctx, x - 6, y - 2, w + 12, r.length * rh + 5, 'dark');
@@ -366,7 +369,8 @@
         F.draw(ctx, r[i].l, x + 2, yy - 3, r[i].danger ? '#ff9a9a' : C.white, 1);
         if (r[i].v) F.draw(ctx, r[i].v, x + w - 4, yy - 3, i === this.sel ? C.yellow : C.lilac, 1, { align: 'right' });
       }
-      var hint = r[this.sel] && r[this.sel].open ? '↑↓ választás · ←→: lapozás · Enter: figuraválasztó' : '↑↓ választás · ←→ / Enter: módosítás';
+      var hint = HT.touchUI ? 'Koppints egy sorra a módosításhoz!' :
+        r[this.sel] && r[this.sel].open ? '↑↓ választás · ←→: lapozás · Enter: figuraválasztó' : '↑↓ választás · ←→ / Enter: módosítás';
       F.draw(ctx, hint, W / 2, H - 12, C.white, 1, { align: 'center', outline: C.ink });
     }
   };
@@ -442,7 +446,7 @@
     },
     draw: function (ctx) {
       getRunner().draw(ctx, 50, 0.5);
-      header(ctx, 'Válassz figurát!');
+      if (header(ctx, 'Válassz figurát!')) { HT.go('settings'); return; }
       var L = HT.Chars.list, curId = HT.Chars.currentId(), G = GRID, t = this.t;
       // rács
       for (var i = 0; i < L.length; i++) {
@@ -491,7 +495,7 @@
       F.draw(ctx, c.desc, px + pw / 2, wy + wh + 25, C.white, 1, { align: 'center' });
       F.draw(ctx, c.trait, px + pw / 2, wy + wh + 36, c.fly ? C.greenL : C.lilac, 1, { align: 'center' });
       if (UI.inside(px, py, pw, ph)) { UI.cursor = 'pointer'; if (UI.mouse.clicked) this.choose(this.sel); }
-      F.draw(ctx, '←→↑↓ választás · Enter: ez legyen!', G.x + (G.cols * (G.cw + G.gap)) / 2, H - 13, C.white, 1, { align: 'center', outline: C.ink });
+      F.draw(ctx, HT.touchUI ? 'Koppints arra, aki tetszik!' : '←→↑↓ választás · Enter: ez legyen!', G.x + (G.cols * (G.cw + G.gap)) / 2, H - 13, C.white, 1, { align: 'center', outline: C.ink });
     }
   };
 
@@ -524,7 +528,7 @@
     },
     draw: function (ctx) {
       getRunner().draw(ctx, 50, 0.55);
-      header(ctx, 'Hogyan játssz? (' + (this.page + 1) + '/' + this.PAGES + ')');
+      if (header(ctx, 'Hogyan játssz? (' + (this.page + 1) + '/' + this.PAGES + ')')) { HT.go('title'); return; }
       UI.panel(ctx, 8, 20, W - 16, 146, 'paper');
       var x = 18, y = 25, t = this.t, mw = W - 36;
       if (this.page === 0) {
@@ -532,11 +536,13 @@
         paragraphs(ctx, [
           [ch.name + ', ' + ch.desc + ' magától ' + ch.verb + ' a réten.', C.purpleD],
           'Ha akadályhoz ér, megáll, és a gép felolvas egy szót (utána egy példamondatot is).',
-          'Írd be helyesen, és nyomj Entert! Ha jó, ' + ch.name + ' átjut az akadályon.',
+          'Írd be helyesen, és nyomj ' + (HT.touchUI ? 'a Kész gombra' : 'Entert') + '! Ha jó, ' + ch.name + ' átjut az akadályon.',
           'Ha hibázol, megmutatom a helyes alakot. Írd le helyesen – utána a kör újraindul, újrakevert szavakkal.',
           '',
-          ['Tab: a szó újrahallgatása · Esc: szünet · M: zene', C.purpleD],
-          'Ékezetes betűk: a billentyűzetről vagy a képernyőn lévő gombokkal.',
+          HT.touchUI ? ['Hangszóró gomb: a szó újrahallgatása · II gomb (jobbra fent): szünet', C.purpleD] :
+            ['Tab: a szó újrahallgatása · Esc: szünet · M: zene', C.purpleD],
+          HT.touchUI ? 'A játék saját billentyűzetén minden ékezetes betű megvan.' :
+            'Ékezetes betűk: a billentyűzetről vagy a képernyőn lévő gombokkal.',
           '',
           'Minden helyes szóért csillag és pont jár. Gyűjts kitüntetéseket, és lépj szintet!'
         ], x, y, mw, C.brownD);
@@ -566,7 +572,8 @@
           ['Jelenlegi hang: ' + Speech.voiceName(), Speech.hasHungarian() ? C.green : C.red]
         ], x, y, mw, C.brownD);
       }
-      F.draw(ctx, this.page < this.PAGES - 1 ? 'Enter / → : tovább' : 'Enter: vissza a menübe', W / 2, H - 12, C.white, 1, { align: 'center', outline: C.ink });
+      var more = this.page < this.PAGES - 1;
+      F.draw(ctx, HT.touchUI ? (more ? 'Koppints: tovább' : 'Koppints: vissza a menübe') : (more ? 'Enter / → : tovább' : 'Enter: vissza a menübe'), W / 2, H - 12, C.white, 1, { align: 'center', outline: C.ink });
       if (UI.mouse.clicked) this.next();
     }
   };

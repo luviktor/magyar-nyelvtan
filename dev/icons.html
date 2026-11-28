@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="hu"><head><meta charset="utf-8"><title>Ikonok</title>
+<style>
+  body{background:#222;margin:0;color:#ddd;font:13px sans-serif;padding:8px}
+  canvas{image-rendering:pixelated;margin:8px;vertical-align:top;background:#000}
+  a{color:#9cf}
+</style>
+</head><body>
+<div>Alkalmazás-ikonok (manifest.webmanifest) a játék saját rajzolójával. Mentés: jobb klikk / a linkek →
+  <code>icons/icon-192.png</code>, <code>icons/icon-512.png</code>. A kör a "maskable" biztonsági zóna (80%).</div>
+<div id="out"></div>
+<script src="../js/palette.js"></script>
+<script src="../js/pixel.js"></script>
+<script src="../js/font.js"></script>
+<script src="../js/audio.js"></script>
+<script>HT.Store = { data: { settings: { character: 'fox' } } };</script>
+<script src="../js/hero.js"></script>
+<script src="../js/chars/fox.js"></script>
+<script>
+(function () {
+  var C = HT.C, L = 48;                // logikai méret (pixelrajz)
+  var cv = document.createElement('canvas'); cv.width = cv.height = L;
+  var x = cv.getContext('2d'); x.imageSmoothingEnabled = false;
+  // égbolt sávokban
+  var sky = [C.sky, '#86b8ff', C.skyL, '#bfe0ff', C.haze];
+  for (var i = 0; i < sky.length; i++) { x.fillStyle = sky[i]; x.fillRect(0, i * 7, L, 7); }
+  x.fillStyle = C.haze; x.fillRect(0, 35, L, 6);
+  // felhő
+  x.fillStyle = C.cloud; x.fillRect(4, 8, 12, 3); x.fillRect(7, 6, 6, 2); x.fillRect(33, 14, 10, 2); x.fillRect(35, 12, 5, 2);
+  // domb
+  x.fillStyle = C.hill; x.fillRect(0, 34, L, 6); x.fillRect(6, 32, 14, 2); x.fillRect(28, 31, 16, 3);
+  // talaj
+  var gy = 40;
+  x.fillStyle = C.greenM; x.fillRect(0, gy, L, 8);
+  x.fillStyle = C.greenL; x.fillRect(0, gy, L, 2);
+  x.fillStyle = C.greenD; for (var g = 2; g < L; g += 9) { x.fillRect(g, gy + 4, 2, 2); x.fillRect(g + 5, gy + 6, 2, 1); }
+  x.fillStyle = C.pink; x.fillRect(6, gy - 1, 2, 2); x.fillRect(40, gy - 1, 2, 2);
+  // Pamacs, a róka: ujjong
+  var h = new HT.Hero(0, 'fox');
+  h.mode = 'cheer'; h.t = 0.11; h.blinkT = 9;
+  h.drawAt(x, L / 2 + 1, gy + 1, 1, null);
+
+  var out = document.getElementById('out');
+  [192, 512].forEach(function (n) {
+    var c = document.createElement('canvas'); c.width = c.height = n;
+    var cx = c.getContext('2d'); cx.imageSmoothingEnabled = false;
+    cx.drawImage(cv, 0, 0, L, L, 0, 0, n, n);
+    c.id = 'icon' + n;
+    var a = document.createElement('a'); a.download = 'icon-' + n + '.png'; a.textContent = 'icon-' + n + '.png';
+    a.href = c.toDataURL('image/png');
+    var d = document.createElement('div'); d.appendChild(a); d.appendChild(document.createElement('br')); d.appendChild(c);
+    out.appendChild(d);
+  });
+  // előnézet a maskable biztonsági zónával
+  var m = document.createElement('canvas'); m.width = m.height = 256;
+  var mx = m.getContext('2d'); mx.imageSmoothingEnabled = false;
+  mx.drawImage(cv, 0, 0, L, L, 0, 0, 256, 256);
+  mx.strokeStyle = '#f0f'; mx.lineWidth = 2; mx.beginPath(); mx.arc(128, 128, 128 * 0.8, 0, Math.PI * 2); mx.stroke();
+  out.appendChild(m);
+})();
+</script>
+</body></html>
