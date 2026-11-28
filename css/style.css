@@ -20,6 +20,11 @@ html, body {
   font-family: system-ui, sans-serif;
   -webkit-user-select: none;
   user-select: none;
+  /* érintőképernyő: ne nagyítson dupla koppintásra, ne görgessen, ne frissítsen lehúzásra */
+  touch-action: none;
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
 }
 
 body {
@@ -77,6 +82,53 @@ body.loading-stripes {
   background:
     radial-gradient(ellipse at center, rgba(0,0,0,0) 62%, rgba(0,0,0,.28) 100%),
     repeating-linear-gradient(0deg, rgba(0,0,0,.13) 0px, rgba(0,0,0,.13) var(--sl, 2px), rgba(0,0,0,0) var(--sl, 2px), rgba(0,0,0,0) var(--sp, 4px));
+}
+
+/* Álló telefonon: "fordítsd el" kérés (fekve teljes képernyőn fut a játék) */
+#rotate {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  background: #1b1630;
+  color: #fff6e0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 24px 16px;
+  box-sizing: border-box;
+  text-align: center;
+  line-height: 1.35;
+}
+body.portrait #rotate { display: flex; }
+body.portrait #stage { visibility: hidden; }
+#rotate .big { font-size: 22px; font-weight: 800; color: #ffe066; margin: 18px 0 0; }
+#rotate p { margin: 0; font-size: 15px; max-width: 300px; }
+#rotate .small { font-size: 13px; color: #b9a3f0; }
+#rotate .phone {
+  width: 44px;
+  height: 76px;
+  border: 5px solid #fff6e0;
+  border-radius: 9px;
+  box-shadow: 0 0 0 3px #5b4fc9;
+  position: relative;
+  animation: turn 2.4s ease-in-out infinite;
+}
+#rotate .phone::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: 4px;
+  width: 10px;
+  height: 3px;
+  margin-left: -5px;
+  border-radius: 2px;
+  background: #fff6e0;
+}
+@keyframes turn {
+  0%, 25%   { transform: rotate(0deg); }
+  55%, 100% { transform: rotate(-90deg); }
 }
 
 #typer {

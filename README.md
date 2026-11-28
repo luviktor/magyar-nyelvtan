@@ -24,6 +24,25 @@ hibátlan, Pamacs átjut az akadályon. Az akadály fajtáját a soron következ
 | Esc | szünet (menüben: vissza) |
 | M | zene be/ki (amikor nem gépel a játékos) |
 
+### Telefonon, tableten
+
+* **Fekvő helyzetben** az első koppintás **teljes képernyőre** vált, és fekvő módba rögzíti a kijelzőt
+  (a böngésző csak koppintásra enged teljes képernyőt – a „Koppints a kezdéshez!” képernyő pont ezt teszi).
+  Ha valaki kilép belőle (vissza-mozdulat), a következő koppintás visszaviszi.
+* **Álló telefonon** „Fordítsd el a telefont!” kérés jelenik meg (a játék szünetel); erre koppintva is
+  átvált fekvő, teljes képernyős módra. Tableten álló helyzetben is elfér a kép, ott nincs ilyen kérés.
+* **Kezdőképernyőre telepítve** (Chrome menü › *Hozzáadás a kezdőképernyőhöz* / *Alkalmazás telepítése*,
+  a GitHub Pages-es https címről) az alkalmazás eleve teljes képernyőn, fekve indul – koppintás nélkül
+  (`manifest.webmanifest`).
+* **Beírás:** a telefon saját billentyűzete helyett a játék **saját, pixeles billentyűzete** csúszik be
+  alulról (magyar kiosztás, minden ékezetes betű, szóköz, kötőjel, nagybetű, törlés – nyomva tartva
+  ismétel –, hangszóró és *Kész*). Közben a pálya feljebb tolódik, így a feladatpanel, a figura és az
+  akadály is látszik. Okok: fekve a rendszer-billentyűzet a kép felét-kétharmadát eltakarná, böngészőnként
+  máshogy tologatja az oldalt, és a szójavaslataival „súgna” a helyesírásban.
+  Ha valódi billentyűzetet csatlakoztatnak (és azon gépelnek), a játék magától visszavált a rejtett
+  beviteli mezőre; újabb koppintásra megint a képernyő-billentyűzet jön.
+* Szünet: a **II** gomb jobbra fent; a menükben **← Vissza** gomb van az Esc helyett.
+
 ## Kategóriák és akadályok
 
 | Kategória (`tipus`) | Akadály | Jó válasz | Rossz válasz |
@@ -174,13 +193,19 @@ mindig pixelesek.
 | `js/hero.js` | a hős közös „csontváza”: pózok, fizika, lebegés/szárnycsapás, rajzoló segédek (`HT.Draw`), figura-nyilvántartás (`HT.Chars`) |
 | `js/chars/*.js` | a 15 választható figura kinézete (fej, farok, test, színek, szárnyak) – fájlonként egy |
 | `js/obstacles.js` | az akadályok rajza és sikeres/hibás „jelenetei” (a repülők lufija/papírsárkánya és a figuránkénti különleges jelenetek is) |
+| `js/ui.js` | panelek, gombok, beviteli mező, ikonok; egér/érintés állapota (`UI.mouse`, több ujj: `UI.pointers`, `UI.taps`) |
+| `js/keyboard.js` | képernyő-billentyűzet érintőképernyőhöz (magyar kiosztás, lenyomásra reagál, több ujjal is) |
 | `js/game.js` | a játékmenet állapotgépe, HUD, feladat- és visszajelző panel, eredmények |
 | `js/scenes.js` | indítóképernyő, főmenü, szókészlet-választó, kitüntetések, beállítások, súgó |
+| `js/main.js` | méretezés, fő ciklus, bemenetek, érintéses mód (`HT.touchUI`), teljes képernyő fekve, „fordítsd el” kérés |
+| `manifest.webmanifest`, `icons/` | telepíthető webalkalmazás: teljes képernyő, fekvő mód, ikon |
 | `dev/lab.html` | „sprite-labor”: a figurák összes póza nagyítva (`?c=owl,fox&m=idle,run&z=3&t=1.2`) |
 | `dev/scenes.html` | „jelenet-labor”: egy figura egy akadálynál, jó vagy rossz válasszal, élőben vagy filmszalagként |
+| `dev/icons.html` | az alkalmazás-ikon (`icons/icon-192.png`, `icon-512.png`) előállítása a játék saját rajzolójával |
 
 Minden grafika kódból készül (nincs kép- vagy hangfájl, nincs emoji), így a karakterek
-szabadon animálhatók és színezhetők.
+szabadon animálhatók és színezhetők. Kivétel a telepítéshez kellő két PNG ikon – ezeket is a játék
+rajzolója készíti (`dev/icons.html`).
 
 ## Bővítési lehetőségek
 
@@ -196,5 +221,7 @@ szabadon animálhatók és színezhetők.
 
 * A felolvasás minősége a böngésző/rendszer magyar hangján múlik. Magyar hang nélkül a játék
   figyelmeztet; teszteléshez a beállításokban bekapcsolható a „Szó felvillantása” (alapból KI).
-* Billentyűzetre tervezve; tableten a képernyő-billentyűzet megjelenése böngészőfüggő.
+* A teljes képernyő böngészőben csak koppintásra kapcsolhat be (biztonsági szabály); igazán automatikusan
+  a kezdőképernyőre telepített változat indul teljes képernyőn. iPhone-on a Safari nem enged teljes
+  képernyőt weboldalnak – ott a telepített (kezdőképernyős) változat a megoldás.
 * Egyetlen helyi játékosprofil.

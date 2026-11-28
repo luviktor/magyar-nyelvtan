@@ -3,7 +3,11 @@
   var C = HT.C, F = HT.Font, W = HT.W, H = HT.H;
 
   var UI = {
-    mouse: { x: -1, y: -1, down: false, clicked: false, moved: false },
+    // "egér": az utoljára lenyomott mutató (egér vagy ujj). Gombok erre reagálnak (felengedéskor).
+    // lift: érintésnél a kattintás feldolgozása után a pozíció törlődik (nincs "lebegő" ujj).
+    mouse: { x: -1, y: -1, down: false, clicked: false, moved: false, id: null, lift: false },
+    pointers: {},   // minden épp lenyomott mutató (több ujj is): id -> {x, y}
+    taps: [],       // az ebben a képkockában történt lenyomások – a képernyő-billentyűzet ezekre reagál
     hot: null,
     toasts: [],
     t: 0
@@ -12,6 +16,8 @@
   UI.beginFrame = function (dt) { UI.t += dt; UI.cursor = 'default'; };
   UI.endFrame = function () {
     UI.mouse.clicked = false;
+    UI.taps.length = 0;
+    if (UI.mouse.lift && !UI.mouse.down) { UI.mouse.x = -1; UI.mouse.y = -1; UI.mouse.lift = false; }
     var cv = document.getElementById('screen');
     if (cv && cv.style.cursor !== UI.cursor) cv.style.cursor = UI.cursor;
   };
@@ -19,6 +25,15 @@
   UI.inside = function (x, y, w, h) {
     var m = UI.mouse;
     return m.x >= x && m.y >= y && m.x < x + w && m.y < y + h;
+  };
+
+  /* Van-e épp lenyomott mutató (ujj) a téglalapon belül? */
+  UI.pressedIn = function (x, y, w, h) {
+    for (var id in UI.pointers) {
+      var p = UI.pointers[id];
+      if (p.x >= x && p.y >= y && p.x < x + w && p.y < y + h) return true;
+    }
+    return false;
   };
 
   /* ---------------- panelek ---------------- */
@@ -52,6 +67,13 @@
     var focus = opts.focus === undefined ? over : opts.focus;
     var pressed = over && UI.mouse.down;
     if (over) UI.cursor = 'pointer';
+    UI.drawButton(ctx, x, y, w, h, label, opts, focus, pressed);
+    return over && UI.mouse.clicked;
+  };
+
+  /* Csak a gomb rajza (a képernyő-billentyűzet is ezt használja, saját érintéskezeléssel) */
+  UI.drawButton = function (ctx, x, y, w, h, label, opts, focus, pressed) {
+    opts = opts || {};
     var base = opts.color || '#5b4fc9', hi = opts.hi || '#8a7fe0', sh = opts.sh || '#3a2f8f';
     if (opts.disabled) { base = '#77738f'; hi = '#99a'; sh = '#555'; }
     var oy = pressed ? 1 : 0;
@@ -65,8 +87,7 @@
     var col = focus ? C.ink : (opts.textColor || C.white);
     var sc = opts.scale || 1;
     if (opts.icon) opts.icon(ctx, x, y + oy, focus);
-    if (label) F.draw(ctx, label, x + w / 2 + (opts.labelDX || 0), y + Math.round(h / 2) - 7 * sc + oy, col, sc, { align: 'center' });
-    return over && UI.mouse.clicked;
+    if (label) F.draw(ctx, label, x + w / 2 + (opts.labelDX || 0), y + Math.round(h / 2) - 7 * sc + oy + (opts.labelDY || 0), col, sc, { align: 'center' });
   };
 
   /* ---------------- beviteli mező ---------------- */
