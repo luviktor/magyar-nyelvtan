@@ -84,7 +84,7 @@
       var set = Words.activeSet();
       var lines = [
         '**** BETŰFUTAM 64 ****',
-        'HELYESÍRÁS-KALAND 9-10 ÉVESEKNEK',
+        'HELYESÍRÁS-KALAND ERKELESEKNEK',
         '',
         'SZÓKÉSZLET: ' + (set ? set.cim.toUpperCase() : 'NINCS'),
         (set ? set.szavak.length : 0) + ' SZÓ BETÖLTVE.',
