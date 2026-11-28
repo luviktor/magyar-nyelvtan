@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "betufutam",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["tools/serve.js", "8064"],
+      "port": 8064
+    }
+  ]
+}

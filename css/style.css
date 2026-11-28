@@ -1,0 +1,80 @@
+/* Betűfutam – alap stílusok */
+html, body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #1b1630;
+  color: #fff;
+  font-family: system-ui, sans-serif;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+body {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color .4s;
+}
+
+/* C64-hangulatú "töltés" csíkok a keretben induláskor */
+body.loading-stripes {
+  background-image: repeating-linear-gradient(
+    0deg,
+    #6c5eb5 0px, #6c5eb5 6px,
+    #f6b93b 6px, #f6b93b 9px,
+    #3fa7d6 9px, #3fa7d6 15px,
+    #e04848 15px, #e04848 18px,
+    #8fd463 18px, #8fd463 24px
+  );
+  background-size: 100% 24px;
+  animation: stripes .09s steps(3) infinite;
+}
+@keyframes stripes {
+  from { background-position: 0 0; }
+  to   { background-position: 0 24px; }
+}
+
+#stage {
+  position: relative;
+  line-height: 0;
+  box-shadow: 0 0 0 4px #0d0b1a, 0 0 60px rgba(120, 100, 255, .25);
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+#screen {
+  display: block;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  background: #000;
+  cursor: default;
+}
+
+/* Képcső (scanline + vignetta) – a beállításokban kikapcsolható */
+#crt {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity .3s;
+}
+#crt.on {
+  opacity: 1;
+  background:
+    radial-gradient(ellipse at center, rgba(0,0,0,0) 62%, rgba(0,0,0,.28) 100%),
+    repeating-linear-gradient(0deg, rgba(0,0,0,.13) 0px, rgba(0,0,0,.13) var(--sl, 2px), rgba(0,0,0,0) var(--sl, 2px), rgba(0,0,0,0) var(--sp, 4px));
+}
+
+#typer {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 2px;
+  height: 2px;
+  opacity: 0;
+  border: 0;
+  padding: 0;
+  pointer-events: none;
+}

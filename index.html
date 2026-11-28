@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Betűfutam – helyesírás-kaland</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body class="loading">
+  <div id="stage">
+    <canvas id="screen" width="320" height="180"></canvas>
+    <div id="crt"></div>
+  </div>
+
+  <!-- Láthatatlan beviteli mező: ez fogadja a billentyűzetről a betűket (ékezetekkel együtt). -->
+  <input id="typer" type="text" autocomplete="off" autocorrect="off" autocapitalize="off"
+         spellcheck="false" inputmode="text" aria-label="Írd be a hallott szót">
+
+  <noscript>A játékhoz engedélyezni kell a JavaScriptet.</noscript>
+
+  <!-- Szókészletek (ezt a fájlt kell hetente bővíteni) -->
+  <script src="data/szokeszletek.js"></script>
+
+  <!-- Motor -->
+  <script src="js/palette.js"></script>
+  <script src="js/pixel.js"></script>
+  <script src="js/font.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/speech.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/words.js"></script>
+  <script src="js/world.js"></script>
+  <script src="js/hero.js"></script>
+  <script src="js/obstacles.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/game.js"></script>
+  <script src="js/scenes.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

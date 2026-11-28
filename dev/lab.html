@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="hu"><head><meta charset="utf-8"><title>Sprite labor</title>
+<style>body{background:#222;margin:0;color:#fff;font-family:sans-serif} canvas{image-rendering:pixelated;display:block}</style>
+</head><body>
+<canvas id="z" width="132" height="48" style="width:792px;height:288px;background:#7ab"></canvas>
+<canvas id="c" width="320" height="180" style="width:640px;height:360px"></canvas>
+<script src="../js/palette.js"></script>
+<script src="../js/pixel.js"></script>
+<script src="../js/font.js"></script>
+<script src="../js/audio.js"></script>
+<script src="../js/world.js"></script>
+<script src="../js/hero.js"></script>
+<script>
+HT.World.init('alap');
+var ctx = document.getElementById('c').getContext('2d');
+ctx.imageSmoothingEnabled = false;
+var heroes = [];
+var modes = ['idle','run','run2','jump','fall','tuck','crouch','sit','hurt','cheer'];
+modes.forEach(function(m,i){
+  var h = new HT.Hero(20 + i*30);
+  h.y = HT.GROUND_Y;
+  heroes.push({h:h,m:m});
+});
+var t0 = performance.now();
+function frame(now){
+  var t = (now - t0)/1000;
+  HT.World.drawBackground(ctx, t*20, t);
+  HT.World.drawGround(ctx, t*20, [{x:200 + 0, w:36}], t);
+  HT.World.drawWater(ctx, t*20, [{x:200, w:36}], t);
+  heroes.forEach(function(o){
+    var h=o.h; h.t = t; h.mode='normal'; h.onGround=true; h.vx=0; h.vy=0; h.tuck=0; h.crouchK=0;
+    switch(o.m){
+      case 'run': h.vx=75; h.phase=(t*75/17)%1; break;
+      case 'run2': h.vx=75; h.phase=((t*75/17)+0.25)%1; break;
+      case 'jump': h.onGround=false; h.vy=-100; break;
+      case 'fall': h.onGround=false; h.vy=100; break;
+      case 'tuck': h.onGround=false; h.tuck=1; break;
+      case 'crouch': h.mode='crouch'; h.crouchK=1; break;
+      case 'sit': h.mode='sit'; break;
+      case 'hurt': h.mode='hurt'; h.onGround=false; break;
+      case 'cheer': h.mode='cheer'; break;
+    }
+    h.draw(ctx, 0);
+    if (!window.zctx) { window.zctx = document.getElementById('z').getContext('2d'); zctx.imageSmoothingEnabled = false; }
+    var i = heroes.indexOf(o);
+    var st = +((location.search.match(/s=(\d+)/) || [0, 0])[1]);
+    if (i === 0) { zctx.fillStyle = '#9cc9ff'; zctx.fillRect(0,0,440,100); }
+    if (i >= st && i < st + 3) zctx.drawImage(h.render(), (i - st)*44, 1);
+  });
+  HT.Font.draw(ctx, 'Árvíztűrő tükörfúrógép ÁRVÍZTŰRŐ', 4, 4, '#fff', 1, {outline: HT.C.ink});
+  HT.Font.draw(ctx, 'gólya, hüvelykujj, őszibarack 0123456789!?', 4, 18, '#ffe066', 1, {outline: HT.C.ink});
+  HT.Font.draw(ctx, 'BETŰFUTAM', 160, 34, '#ffe066', 2, {align:'center', outline: HT.C.ink});
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body></html>
