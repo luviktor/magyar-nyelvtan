@@ -51,9 +51,33 @@
     if (p.blush) { pb.px(ox + 9, oy + 10, C.pink); pb.px(ox + 10, oy + 10, C.pinkL); }
   }
 
+  /* Golyóvá gömbölyödve (a dupla bokornál): forgó tüskés gombóc, a behúzott orr körbe-körbe jár */
+  function ball(pb, J) {
+    var a = J.h.roll || 0, r = 6, cx = J.ax + 0.5, cy = J.ay - r - 2.5, n = 12;
+    for (var i = 0; i < n; i++) {
+      var th = a + i * Math.PI * 2 / n, len = 2.8 + (i % 2) * 0.9;
+      var tx = cx + Math.cos(th) * (r + len), ty = cy + Math.sin(th) * (r + len);
+      D.tri(pb, cx + Math.cos(th - 0.26) * (r - 0.5), cy + Math.sin(th - 0.26) * (r - 0.5),
+        cx + Math.cos(th + 0.26) * (r - 0.5), cy + Math.sin(th + 0.26) * (r - 0.5), tx, ty, i % 2 ? c.spineD : c.spine);
+      pb.px(Math.round(tx - Math.cos(th) * 0.8), Math.round(ty - Math.sin(th) * 0.8), c.spineT);
+    }
+    pb.disc(cx, cy, r, c.spine);
+    for (var k = 0; k < 9; k++) {
+      var b = a + k * 2.4, rr = r * (0.3 + 0.5 * HT.hash(k * 7 + 1));
+      var x = Math.round(cx + Math.cos(b) * rr), y = Math.round(cy + Math.sin(b) * rr);
+      D.over(pb, x, y, k % 3 ? c.spineL : c.spineD, c.spine);
+      D.over(pb, x - 1, y - 1, k % 3 ? c.spineT : c.spineD, c.spine);
+    }
+    // behúzott pofi: bundás folt, orrhegy és csukott szem
+    var fa = a + 0.6, fx = cx + Math.cos(fa) * (r - 2.6), fy = cy + Math.sin(fa) * (r - 2.6);
+    pb.disc(fx, fy, 2.3, c.fur);
+    pb.px(Math.round(fx + Math.cos(fa) * 1.8), Math.round(fy + Math.sin(fa) * 1.8), c.nose);
+    pb.px(Math.round(fx - Math.sin(fa) * 1.2), Math.round(fy + Math.cos(fa) * 1.2), C.ink);
+  }
+
   HT.Chars.add({
     id: 'hedgehog', name: 'Tüske', species: 'sün', desc: 'a tüskés sün', trait: 'Tüskés, de kedves',
-    col: c, drawHead: head, drawBack: spines,
+    col: c, drawHead: head, drawBack: spines, drawBall: ball,
     rig: { leg: [3, 2.5], arm: [2.5, 2], body: [1.6, -3, 3.4, 4], belly: [2.2, -2.6, 2.4, 3.2] }
   });
 })();

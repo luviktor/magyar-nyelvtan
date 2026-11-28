@@ -106,7 +106,7 @@
     { id: 'pacni10', name: 'Pacni-szelídítő', desc: 'Változtass 10 Pacnit pillangóvá!', icon: 'fly', col: 'purple' },
     { id: 'fal10', name: 'Kockamester', desc: 'Rendezd lépcsővé 10-szer a betűkockákat!', icon: 'block', col: 'pink' },
     { id: 'bokor10', name: 'Duplaugró', desc: 'Ugorj át 10 dupla bokrot!', icon: 'bush', col: 'green' },
-    { id: 'madar10', name: 'Villámguggolás', desc: 'Bújj el 10 cinege elől!', icon: 'bird', col: 'yellow' },
+    { id: 'madar10', name: 'Villámguggolás', desc: 'Bújj el 10-szer a cinege vagy a lufi elől!', icon: 'bird', col: 'yellow' },
     { id: 'gyors', name: 'Villámujj', desc: 'Írj be helyesen egy szót 4 másodperc alatt!', icon: 'bolt', col: 'cyan' },
     { id: 'het', name: 'A hét mestere', desc: 'Sajátítsd el a heti szókészlet összes szavát!', icon: 'crown', col: 'gold' },
     { id: 'nap3', name: 'Három nap', desc: 'Játssz 3 egymást követő napon!', icon: 'sun', col: 'yellow' },

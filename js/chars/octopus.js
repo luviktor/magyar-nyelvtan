@@ -45,7 +45,11 @@
     // első csápok
     tentacle(pb, cx + 1, by + 1, hx + 1, hy, p.l1h, p.l1k, LEG, c.fur, 1.5);
     tentacle(pb, cx + 4, by, hx + 4, hy, p.l0h * 0.6 + 0.45 - wv, p.l0k * 0.6 + 0.35 - wv, LEG, c.fur, 1.6);
-    tentacle(pb, cx + 4, cy + 3, J.sx + 4 + J.hdx, J.sy + 3 + J.hdy, p.a1s, p.a1e, ARM, c.fur, 1.5);
+    if (h.act === 'wave') {
+      // integet / pacsizik: a csáp a köpeny mellett magasra nyúlik
+      var w = Math.sin(t * 16) * 0.25;
+      tentacle(pb, cx + 5, cy + 2, cx + 9, cy - 2, Math.PI - 0.55 + w, Math.PI - 0.15 + w * 1.4, ARM, c.fur, 1.5);
+    } else tentacle(pb, cx + 4, cy + 3, J.sx + 4 + J.hdx, J.sy + 3 + J.hdy, p.a1s, p.a1e, ARM, c.fur, 1.5);
   }
 
   HT.Chars.add({

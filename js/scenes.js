@@ -111,7 +111,9 @@
   function scrollText() {
     var ch = hero();
     return '*** Szia! Én vagyok ' + ch.name + ', ' + ch.desc + '. *** Figyeld, milyen szót mond a gép, írd be helyesen, és segíts átjutni az akadályokon! ' +
-      '*** Árok: egybe vagy külön? *** Pacni, a tintapaca: j vagy ly? *** Betűkocka-fal: hasonulás *** Dupla bokor: dupla mássalhangzó *** Cinege: hosszú vagy rövid magánhangzó? ' +
+      '*** Árok: egybe vagy külön? *** Pacni, a tintapaca: j vagy ly? *** Betűkocka-fal: hasonulás *** Dupla bokor: dupla mássalhangzó *** ' +
+      (ch.fly ? 'Lufi és papírsárkány' : 'Cinege') + ': hosszú vagy rövid magánhangzó? ' +
+      (HT.Obstacles.SPECIAL[ch.id] ? '*** ' + ch.name + ' különlegessége: ' + HT.Obstacles.SPECIAL[ch.id] + ' ' : '') +
       '*** A Beállításokban másik figurát is választhatsz! *** Minden héten új szavak várnak! Jó játékot! ***      ';
   }
 
@@ -545,12 +547,14 @@
       } else if (this.page === 1) {
         F.draw(ctx, 'A szó fajtája adja az akadályt:', x, y, C.purpleD, 1);
         y += 13;
+        var hc = hero(), fly = !!hc.fly;
         var rows = [
           ['gap', 'Árok – egybe vagy külön?', 'Különírásnál átugrod, egybeírásnál híd épül.'],
           ['pacni', 'Pacni, a tintapaca – j vagy ly?', 'Jó válasznál pillangóvá változik.'],
           ['wall', 'Betűkocka-fal – hasonulás', 'A kockák lépcsővé rendeződnek.'],
-          ['hedge', 'Dupla bokor – dupla mássalhangzó', 'Dupla ugrás kell hozzá!'],
-          ['bird', 'Cinege – hosszú vagy rövid magánhangzó?', 'Hajolj le időben!']
+          ['hedge', 'Dupla bokor – dupla mássalhangzó', hc.id === 'robot' ? 'Rakétás dupla ugrás kell hozzá!' : fly ? 'Dupla szárnycsapás kell hozzá!' : 'Dupla ugrás kell hozzá!'],
+          fly ? ['drift', 'Lufi, papírsárkány – hosszú vagy rövid?', 'Szállj le időben, hogy elsuhanjon fölötted!']
+              : ['bird', 'Cinege – hosszú vagy rövid magánhangzó?', 'Hajolj le időben!']
         ];
         rows.forEach(function (r, i) {
           var cy = y + i * 24;

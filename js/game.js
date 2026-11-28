@@ -31,7 +31,7 @@
     var x = 300;
     for (var i = 0; i < this.deck.length; i++) {
       var it = this.deck[i];
-      var ob = HT.Obstacles.make(it.cat.obstacle, x, it);
+      var ob = HT.Obstacles.make(it.cat.obstacle, x, it, this.hero.ch);   // a figura dönti el, milyen jelenet (és repülőknél akadály) jár
       this.obs.push(ob);
       x = ob.right + 210 + Math.floor(Math.random() * 60);
     }
@@ -52,6 +52,7 @@
     var h = this.hero;
     h.x = 40; h.y = GY; h.vx = 0; h.vy = 0; h.onGround = true; h.mode = 'normal';
     h.ink = 0; h.expr = null; h.mouth = null; h.crouchK = 0;
+    h.act = null; h.frozen = false; h.roll = 0; h.g = 820; h.bigFlap = 0;
     this.fx.list.length = 0; this.pop.list.length = 0;
     this.idx = 0;
     this.score = 0;
@@ -198,7 +199,7 @@
     if (this.flyStar) { this.flyStar.t += dt; if (this.flyStar.t > 0.7) { this.flyStar = null; } }
 
     // vízbe esés
-    if (h.mode !== 'sunk' && h.y > HT.WATER_Y + 3) {
+    if (h.mode !== 'sunk' && h.mode !== 'swim' && h.y > HT.WATER_Y + 3) {   // a vidra úszik, nem süllyed el
       for (var g = 0; g < this.gaps.length; g++) {
         var gp = this.gaps[g];
         if (h.x > gp.x - 4 && h.x < gp.x + gp.w + 4) {
@@ -253,7 +254,7 @@
             this.script = null;
             if (this.lastOk) {
               this.idx++;
-              h.mode = 'normal'; h.expr = null;
+              h.mode = 'normal'; h.expr = null; h.act = null; h.frozen = false;
               if (h.onGround) h.vx = this.RUN;
               this.setState('run');
               Audio.duck(0.55);

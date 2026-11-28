@@ -200,6 +200,15 @@
         var cv = O.drawHedgePB(hb, 0, t);
         ctx.drawImage(cv, 0, 0, 30, 46, x + 2, y - 4, 15, 23);
         break;
+      case 'drift':
+        // lufi (a repülők "cinegéje")
+        var lb = UI._balloonPB || (UI._balloonPB = new HT.PB(13, 16));
+        var bcv = O.drawBalloonPB(lb, O.DRIFT_COLS[0]);
+        var by = y - 3 + Math.round(Math.sin(t * 2.2));
+        ctx.fillStyle = C.ink;
+        for (var i = 0; i < 6; i++) ctx.fillRect(Math.round(x + 9 + Math.sin(t * 3 + i * 0.6)), by + 15 + i, 1, 1);
+        ctx.drawImage(bcv, x + 3, by);
+        break;
       case 'gap':
         ctx.fillStyle = C.ink; ctx.fillRect(x - 1, y + 5, 22, 12);
         ctx.fillStyle = C.greenM; ctx.fillRect(x, y + 6, 6, 3); ctx.fillRect(x + 14, y + 6, 6, 3);

@@ -82,7 +82,7 @@
 
   HT.Chars.add({
     id: 'owl', name: 'Huhu', species: 'bagoly', desc: 'a bölcs bagoly', trait: 'Repülni tud!',
-    col: c, fly: true, arms: false, flapRate: 17, drawHead: head,
+    col: c, fly: true, arms: false, flapRate: 17, drawHead: head, feathers: [c.fur, c.wingL, c.cream],
     rig: { leg: [2.5, 1.5], body: [0.5, -4.6, 5, 6], belly: [1.8, -4, 3.2, 4.6], neck: [1, -9], sh: [0, -7], tail: [-4, -1], hover: 7 },
     drawBack: function (pb, J) { wing(pb, J, false); },
     drawFront: function (pb, J) { wing(pb, J, true); },

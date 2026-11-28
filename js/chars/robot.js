@@ -40,10 +40,14 @@
     var p = J.p, t = J.t, h = J.h, hx = J.hx, hy = J.hy, hdx = J.hdx, hdy = J.hdy;
     // rakétaláng
     var on = (h.mode !== 'sit' && h.hoverK > 0.8) || (!h.onGround && h.mode !== 'hurt');
+    if (h.act === 'sputter') on = Math.floor(t * 14) % 3 === 0;        // akadozó rakéta
     if (on) {
       var f = Math.floor(t * 24) % 2, len = 2 + Math.round(h.hoverK * 0.55) + f + (!h.onGround && h.vy < 0 ? 3 : 0);
-      D.tri(pb, hx - 1.5, hy + 1, hx + 3.5, hy + 1, hx + 1, hy + 1 + len, c.fire3);
-      D.tri(pb, hx - 0.5, hy + 1, hx + 2.5, hy + 1, hx + 1, hy + len, c.fire2);
+      var wide = h.act === 'boost' ? 1.5 : 0;
+      if (h.act === 'boost') len += 7 + f;                              // rakétás dupla ugrás: nagy láng
+      if (h.act === 'sputter') len = 1 + f;
+      D.tri(pb, hx - 1.5 - wide, hy + 1, hx + 3.5 + wide, hy + 1, hx + 1, hy + 1 + len, c.fire3);
+      D.tri(pb, hx - 0.5 - wide * 0.6, hy + 1, hx + 2.5 + wide * 0.6, hy + 1, hx + 1, hy + len, c.fire2);
       pb.rect(hx, hy + 1, 2, Math.max(1, len - 3), c.fire1);
     }
     // hátsó kar

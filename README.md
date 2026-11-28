@@ -32,7 +32,11 @@ hibátlan, Pamacs átjut az akadályon. Az akadály fajtáját a soron következ
 | `jly` – j vagy ly | Pacni, a tintapaca | ráugrik, Pacni pillangóvá változik | Pacni tintával fröcsköli, Pamacs elesik |
 | `hasonulas` – hasonulás | betűkocka-fal | a kockák lépcsővé rendeződnek | Pamacs nekifut a falnak |
 | `dupla` – dupla mássalhangzó | dupla bokor | dupla ugrás | visszapattan a bokorról |
-| `maganhangzo` – hosszú/rövid magánhangzó | cinege | lehajol, a madár elrepül fölötte | a madár fejbe kólintja |
+| `maganhangzo` – hosszú/rövid magánhangzó | cinege (repülőknél lufi vagy papírsárkány) | lehajol / leszáll, az akadály elsuhan fölötte | a madár fejbe kólintja / a lufi kidurran, a sárkány zsinórja rátekeredik |
+
+A repülők (liba, bagoly, sárkány, robot) a cinege helyett egy szél sodorta **lufit** vagy elszabadult
+**papírsárkányt** kapnak; a dupla bokron a liba, a bagoly és a sárkány **dupla szárnycsapással**,
+a robot **rakétás dupla ugrással** jut át.
 
 Új kategória felvétele: egy sor a `js/words.js` `CATS` táblájában (név, magyarázat, melyik akadály).
 
@@ -81,10 +85,38 @@ A **Beállítások › Karakter** sorban választható (←/→ lapoz, Enter: fi
 | sárkány | Parázs | **repül**, ujjongáskor tüzet fúj |
 
 A repülők a föld fölött lebegnek (árnyékkal), csapkodnak, ugrásnál erősebben, eséskor siklanak;
-lehajláskor leszállnak és összecsukják a szárnyukat. A pálya és az akadályok mindenkinél ugyanazok.
+lehajláskor leszállnak és összecsukják a szárnyukat. A pálya mindenkinél ugyanaz, az akadályok
+(a kategória szerint) is – de a repülők a cinege helyett lufit vagy papírsárkányt kapnak (lásd fent).
+
+### Figuránként saját akadályjelenetek
+
+| Figura | Akadály | Jelenet |
+|---|---|---|
+| hód | árok (egybeírás) | maga rágja ki a deszkákat egy farönkből, és a helyükre röpíti őket (különírásnál a rönkről rugaszkodik el) |
+| sün | dupla bokor | golyóvá gömbölyödve átgurul rajta (hibánál beleakad, és kipottyan) |
+| sárkány | betűkocka-fal | tűzzel megolvasztja: a kockák izzanak, összeroskadnak, a betűk elszállnak, a tócsa elpárolog (hibánál csak füst jön ki) |
+| robot | dupla bokor | rakétával ugrik duplát (hibánál a rakéta csak pöfög) |
+| polip | Pacni | a tinta lepereg róla, inkább összebarátkoznak: szívecskék, pacsi, aztán Pacni pillangó lesz (hibánál a saját tintafelhőjébe gabalyodik) |
+| vidra | árok (különírás) | beugrik, átússza, kimászik és megrázza magát |
+| panda | árok | bambuszhidat épít; különírásnál bambuszrúddal ugrik át |
+| mókus | dupla bokor | két szökkenéssel a bokor tetejére ugrik, onnan a farkával siklik le |
+| T-Rex | betűkocka-fal | nagyot dobbant (DÜBB!), a kockák megugranak, és lépcsővé rendeződnek |
+| farkas | betűkocka-fal | felüvölt, a hanghullámoktól a kockák lépcsővé rendeződnek |
+| tigris | árok (különírás) | lelapul, morog, és hatalmasat szökken |
+| macska | Pacni / cinege | lelapul, lecsap, és még a pillangónak is utánakap; lehajláskor csilingel a csengője |
+| liba, bagoly | cinege, dupla bokor | lufi / papírsárkány elől leszáll; a bokron dupla szárnycsapással jut át |
+
+A jelenetek a `js/obstacles.js`-ben vannak (akadályonként egy `success` és egy `fail` forgatókönyv, a figura
+azonosítója szerint ágazva; a rövid leírásuk a `HT.Obstacles.SPECIAL` táblában, ezt a súgó és a főmenü
+futószövege is mutatja). A figurák különleges mozdulatait a hős `act` mezője kapcsolja
+(`'gnaw'`, `'fire'`, `'howl'`, `'wave'`, `'boost'` …), a sün golyóját a `drawBall`, a vidra úszását a `'swim'` mód.
+
+A **jelenet-labor** (`dev/scenes.html`) bármelyik figura × akadály × jó/rossz válasz jelenetét lejátssza
+(`?c=beaver&o=gap-join&ok=1&sp=0.5`), vagy egy képre kirakja a képkockáit (`&strip=1&n=12&dt=0.15`;
+repülőknél `&kind=kite` vagy `&kind=balloon`). Nem ír a mentésbe, nem beszél és nem szól.
 
 **Új figura:** egy új fájl a `js/chars/` mappában (`HT.Chars.add({...})` – a legegyszerűbb minta a
-`fox.js`), és egy `<script>` sor az `index.html`-ben (meg a `dev/lab.html`-ben). Elég a fejet és a
+`fox.js`), és egy `<script>` sor az `index.html`-ben (meg a `dev/lab.html`-ben és a `dev/scenes.html`-ben). Elég a fejet és a
 színeket megadni; a farok, a test, a szárny, a láb és a teljes rajzolás is felülírható.
 
 ## Heti szókészlet szerkesztése
@@ -140,10 +172,11 @@ mindig pixelesek.
 | `js/world.js` | parallaxos háttér, talaj, árok, díszletek, részecskék, célkapu |
 | `js/hero.js` | a hős közös „csontváza”: pózok, fizika, lebegés/szárnycsapás, rajzoló segédek (`HT.Draw`), figura-nyilvántartás (`HT.Chars`) |
 | `js/chars/*.js` | a 15 választható figura kinézete (fej, farok, test, színek, szárnyak) – fájlonként egy |
-| `js/obstacles.js` | az öt akadály rajza és sikeres/hibás „jelenetei” |
+| `js/obstacles.js` | az akadályok rajza és sikeres/hibás „jelenetei” (a repülők lufija/papírsárkánya és a figuránkénti különleges jelenetek is) |
 | `js/game.js` | a játékmenet állapotgépe, HUD, feladat- és visszajelző panel, eredmények |
 | `js/scenes.js` | indítóképernyő, főmenü, szókészlet-választó, kitüntetések, beállítások, súgó |
 | `dev/lab.html` | „sprite-labor”: a figurák összes póza nagyítva (`?c=owl,fox&m=idle,run&z=3&t=1.2`) |
+| `dev/scenes.html` | „jelenet-labor”: egy figura egy akadálynál, jó vagy rossz válasszal, élőben vagy filmszalagként |
 
 Minden grafika kódból készül (nincs kép- vagy hangfájl, nincs emoji), így a karakterek
 szabadon animálhatók és színezhetők.

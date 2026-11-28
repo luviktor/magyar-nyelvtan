@@ -252,6 +252,7 @@
       p.fold = h.crouchK > 0.05 ? h.crouchK : 0;
       if (!h.onGround && h.vy > 0 && !(h.tuck > 0)) p.flap = 0.78 + 0.06 * Math.sin(h.t * 9); // siklás
     }
+    if (h.bigFlap > 0) { p.fold = 0; p.flap = HT.clamp(h.bigFlap / 0.22, 0, 1); }  // egyetlen nagy, lefelé csapó szárnymozdulat
   }
 
   /* =====================================================================
@@ -273,6 +274,9 @@
     this.lastLandSpeed = 0;
     this.dust = null;         // részecske-rendszer
     this.flapPh = 0;
+    this.act = null;          // különleges mozdulat az akadályjelenetekben (pl. 'fire', 'howl', 'gnaw') – a figura pose/rajz kampói figyelik
+    this.roll = 0;            // gurulás szöge ('ball' módban)
+    this.bigFlap = 0;         // nagy szárnycsapás visszaszámlálója (repülők)
     this.setChar(charId);
   }
 
@@ -318,6 +322,7 @@
     if (this.ink > 0) this.ink -= dt;
     if (this.flash > 0) this.flash -= dt;
     if (this.tuck > 0) this.tuck -= dt;
+    if (this.bigFlap > 0) this.bigFlap -= dt;
     // pislogás
     this.blinkT -= dt;
     if (this.blinkT <= 0) { this.blink = 0.12; this.blinkT = 2.2 + Math.random() * 2.5; }
@@ -427,6 +432,15 @@
       if (this.blink > 0 && p.eye === 'open') p.eye = 'blink';
       if (this.expr) p.eye = this.expr;
       if (this.mouth) p.mouth = this.mouth;
+      // különleges mozdulatok az akadályjelenetekben (minden figurán működnek)
+      switch (this.act) {
+        case 'howl': p.headDY = -2; p.headDX = 0; p.eye = 'blink'; p.mouth = 'o'; p.tail = 0.95; break;
+        case 'gnaw': p.headDX = 2; p.headDY = 2; p.mouth = Math.floor(t * 14) % 2 ? 'open' : 'none'; p.eye = 'focus'; break;
+        case 'fire': p.headDX = 1; p.mouth = 'open'; p.eye = 'focus'; break;
+        case 'smoke': p.headDX = 1; p.mouth = 'o'; p.eye = 'hurt'; break;
+        case 'wave': p.a1s = 2.75 + Math.sin(t * 16) * 0.25; p.a1e = 3.0 + Math.sin(t * 16) * 0.3; p.mouth = 'open'; p.eye = 'happy'; break;
+        case 'reach': p.a1s = 2.2; p.a1e = 2.5; p.mouth = 'o'; p.eye = 'wide'; break;
+      }
     }
     if (ch.fly) flyWings(p, this);
     if (ch.pose) ch.pose(p, this);
@@ -451,7 +465,9 @@
     J.sx = hx + R.sh[0]; J.sy = hy + R.sh[1];
     J.nx = hx + R.neck[0] + J.hdx; J.ny = hy + R.neck[1] + J.hdy;
     J.speed = Math.abs(this.vx) + (this.onGround ? 0 : 40) + this.crouchK * 50 + (p.sit ? 40 : 0);
-    (ch.render || defaultRender)(pb, J);
+    J.ax = AX - 1; J.ay = AY - Math.round(this.hoverK);    // talppont a pufferben
+    if (this.mode === 'ball' && ch.drawBall) ch.drawBall(pb, J); // pl. golyóvá gömbölyödött sün
+    else (ch.render || defaultRender)(pb, J);
 
     if (this.ink > 0) {
       // tintapacák a bundán
@@ -477,6 +493,23 @@
       ctx.fillRect(Math.round(x - w * sc / 2), Math.round(groundY - sc), w * sc, 2 * sc);
     }
     ctx.drawImage(cv, Math.round(x - AX * sc), Math.round(y - AY * sc), BW * sc, BH * sc);
+  };
+
+  /* A pufferbeli (bx, by) pont helye a világban (a legutóbbi kirajzolás szerint) */
+  Hero.prototype.local = function (bx, by) {
+    return { x: this.x + bx - AX, y: this.y + by - AY };
+  };
+  /* Egy pont a fejhez (nyakponthoz) képest a világban – pl. a száj helye a tűzfújáshoz */
+  Hero.prototype.headPos = function (dx, dy) {
+    if (!this.J) this.render();
+    return this.local(this.J.nx + dx, this.J.ny + dy);
+  };
+  /* A figura legfelső pixelének magassága a világban (a fej teteje, füllel, antennával) */
+  Hero.prototype.topY = function () {
+    var pb = this.pb, d = pb.data;
+    this.render();
+    for (var y = 0; y < BH; y++) for (var x = 0; x < BW; x++) if (d[y * BW + x]) return this.y + y - AY;
+    return this.y;
   };
 
   Hero.prototype.draw = function (ctx, cam) {

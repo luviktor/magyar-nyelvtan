@@ -65,7 +65,7 @@
 
   HT.Chars.add({
     id: 'goose', name: 'Lúdmilla', species: 'liba', desc: 'a büszke liba', trait: 'Repülni tud!',
-    col: c, fly: true, arms: false, flapRate: 15, drawHead: head,
+    col: c, fly: true, arms: false, flapRate: 15, drawHead: head, feathers: [c.fur, c.wing, c.wingB],
     rig: { leg: [2.5, 2], body: [-0.2, -4.4, 5.6, 4], belly: [0, -2.6, 4.8, 2.2], neck: [3, -6], sh: [0, -6], tail: [-5, -5], hover: 8 },
     drawBack: function (pb, J) { wing(pb, J, false); },
     drawFront: function (pb, J) { wing(pb, J, true); },

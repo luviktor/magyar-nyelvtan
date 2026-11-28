@@ -82,9 +82,25 @@
       for (var k = -2; k <= 2; k += 2) { D.over(pb, x - 1, y + k, c.creamD, c.belly); D.over(pb, x, y + k, c.creamD, c.belly); D.over(pb, x + 1, y + k, c.creamD, c.belly); }
     },
     drawFront: function (pb, J) {
+      var t = J.t, fx = J.nx + 9, fy = J.ny - 2, f = Math.floor(t * 18) % 3, act = J.h.act;
+      if (act === 'fire') {
+        // tűzfújás: hosszú, lobogó lángcsóva (a többi lángot az akadály szórja részecskékként)
+        for (var i = 0; i < 4; i++) {
+          var lx = fx + 1 + i * 3 + (f === i % 3 ? 1 : 0), r = 1.6 + i * 0.55, wy = Math.sin(t * 30 + i * 1.7) * 0.8;
+          pb.disc(lx, fy + wy, r, c.fire3);
+          pb.disc(lx - 0.4, fy + wy, r * 0.65, c.fire2);
+          if (i < 3) pb.disc(lx - 0.8, fy + wy, r * 0.35, c.fire1);
+        }
+        return;
+      }
+      if (act === 'smoke') {
+        // csak füst jön ki (nem sikerült tüzet fújni)
+        pb.disc(fx + 1.5 + f * 0.5, fy - f * 0.5, 1.8 + f * 0.3, '#9a98b0');
+        pb.disc(fx + 0.5, fy, 1.1, '#c9c7da');
+        return;
+      }
       // ujjongáskor kis tűzcsóva
       if (J.h.mode !== 'cheer') return;
-      var t = J.t, fx = J.nx + 9, fy = J.ny - 2, f = Math.floor(t * 18) % 3;
       pb.disc(fx + 2 + f * 0.5, fy, 2.2 + f * 0.3, c.fire3);
       pb.disc(fx + 1.5, fy, 1.7, c.fire2);
       pb.disc(fx + 0.5, fy, 1, c.fire1);

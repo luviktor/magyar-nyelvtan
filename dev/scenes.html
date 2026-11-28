@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="hu"><head><meta charset="utf-8"><title>Jelenet-labor</title>
+<style>
+  body{background:#222;margin:0;color:#ddd;font:13px sans-serif}
+  canvas{image-rendering:pixelated;display:block}
+  #bar{padding:6px 8px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  #bar select,#bar button{font:inherit}
+  #info{color:#9cf}
+  #typer{position:absolute;left:-9999px;top:0}
+</style>
+</head><body>
+<div id="bar">
+  <b>Jelenet-labor</b>
+  <label>Figura <select id="c"></select></label>
+  <label>Akadály <select id="o">
+    <option value="gap-sep">Árok – különírás</option>
+    <option value="gap-join">Árok – egybeírás</option>
+    <option value="pacni">Pacni (j/ly)</option>
+    <option value="wall">Betűkocka-fal</option>
+    <option value="hedge">Dupla bokor</option>
+    <option value="bird">Cinege / lufi / papírsárkány</option>
+  </select></label>
+  <label>Válasz <select id="ok"><option value="1">jó</option><option value="0">rossz</option></select></label>
+  <label>Sebesség <select id="sp"><option>1</option><option>0.5</option><option>0.25</option></select></label>
+  <button id="go">Újra ▶</button>
+  <span id="info"></span>
+</div>
+<canvas id="z" width="320" height="180"></canvas>
+<input id="typer" type="text" autocomplete="off">
+<!-- Ugyanazok a fájlok, mint az index.html-ben (a scenes.js és a main.js nélkül) -->
+<script src="../data/szokeszletek.js"></script>
+<script src="../js/palette.js"></script>
+<script src="../js/pixel.js"></script>
+<script src="../js/font.js"></script>
+<script src="../js/audio.js"></script>
+<script src="../js/speech.js"></script>
+<script src="../js/storage.js"></script>
+<script src="../js/words.js"></script>
+<script src="../js/world.js"></script>
+<script src="../js/hero.js"></script>
+<script src="../js/chars/fox.js"></script>
+<script src="../js/chars/cat.js"></script>
+<script src="../js/chars/wolf.js"></script>
+<script src="../js/chars/hedgehog.js"></script>
+<script src="../js/chars/goose.js"></script>
+<script src="../js/chars/squirrel.js"></script>
+<script src="../js/chars/panda.js"></script>
+<script src="../js/chars/owl.js"></script>
+<script src="../js/chars/beaver.js"></script>
+<script src="../js/chars/tiger.js"></script>
+<script src="../js/chars/octopus.js"></script>
+<script src="../js/chars/otter.js"></script>
+<script src="../js/chars/trex.js"></script>
+<script src="../js/chars/robot.js"></script>
+<script src="../js/chars/dragon.js"></script>
+<script src="../js/obstacles.js"></script>
+<script src="../js/ui.js"></script>
+<script src="../js/game.js"></script>
+<script>
+/* A figurák akadályjeleneteit játssza le: a pályán egyetlen akadály van, a választ a labor adja be.
+   Paraméterek: ?c=beaver&o=gap-join&ok=1&sp=0.5&z=3
+   Filmszalag (egy képen a jelenet képkockái): &strip=1&n=16&dt=0.12&cols=4
+   A labor nem ír a játék mentésébe, nem beszél és nem szól. */
+var Q = new URLSearchParams(location.search);
+HT.Store.save = function () { };
+HT.Speech.sayWord = function (w, s, cb) { if (cb) setTimeout(cb, 0); };
+HT.Speech.cancel = function () { };
+HT.UI.toast = function () { };
+HT.World.init('alap');
+
+var OBS = {
+  'gap-sep': ['egybekulon', 'meleg tea'], 'gap-join': ['egybekulon', 'hóember'], pacni: ['jly', 'bagoly'],
+  wall: ['hasonulas', 'kézzel'], hedge: ['dupla', 'kettő'], bird: ['maganhangzo', 'kút']
+};
+var forced = null;
+HT.Words.buildDeck = function () { return [forced]; };
+
+var selC = document.getElementById('c'), selO = document.getElementById('o'), selOk = document.getElementById('ok'), selSp = document.getElementById('sp');
+HT.Chars.list.forEach(function (ch) {
+  var o = document.createElement('option'); o.value = ch.id; o.textContent = ch.name + ' (' + ch.species + ')'; selC.appendChild(o);
+});
+if (Q.get('c')) selC.value = Q.get('c');
+if (Q.get('o')) selO.value = Q.get('o');
+if (Q.get('ok')) selOk.value = Q.get('ok');
+if (Q.get('sp')) selSp.value = Q.get('sp');
+
+function setup() {
+  HT.Store.data.settings.character = selC.value;
+  var o = OBS[selO.value];
+  forced = { w: { szo: o[1] }, cat: HT.Words.CATS[o[0]], setId: 'labor' };
+  var g = new HT.Game();
+  g.startRound(null, false);
+  g.labOk = selOk.value === '1';
+  g.labDone = 0;
+  if (Q.get('kind') && g.obs[0].setKind) g.obs[0].setKind(Q.get('kind'));   // lufi vagy papírsárkány (kite / balloon)
+  var sp = HT.Obstacles.SPECIAL[selC.value];
+  document.getElementById('info').textContent = (sp ? HT.Chars.get(selC.value).name + ': ' + sp : '') + '  ·  szó: „' + o[1] + '”';
+  return g;
+}
+
+function tick(g, dt) {
+  if (g.state === 'feedback') { g.labDone += dt; g.typer.blur(); return; }   // a hibapanelt a labor nem nyitja meg
+  g.update(dt);
+  if (g.state === 'challenge' && g.stateT > 0.5 && !g.labAnswered) {
+    g.labAnswered = true;
+    g.typer.value = g.labOk ? g.ch.item.w.szo : 'xxx';
+    g.submit();
+  }
+  if (g.labAnswered && (g.state === 'run' || g.state === 'feedback')) g.labDone += dt;
+}
+
+var cv = document.getElementById('z'), ctx = cv.getContext('2d');
+ctx.imageSmoothingEnabled = false;
+var z = +Q.get('z') || Math.max(1, Math.floor((innerWidth - 16) / 320));
+
+if (Q.get('strip')) {
+  // ---------- filmszalag ----------
+  var g = setup(), dt = 1 / 60, every = +Q.get('dt') || 0.12, n = +Q.get('n') || 16, cols = +Q.get('cols') || 4;
+  var off = document.createElement('canvas'); off.width = 320; off.height = 180;
+  var octx = off.getContext('2d'); octx.imageSmoothingEnabled = false;
+  var CW = +Q.get('cw') || 200, CHh = +Q.get('ch') || 118, frames = [];
+  for (var guard = 0; !g.labAnswered && guard < 60 * 30; guard++) tick(g, dt);
+  var ob = g.obs[0], tt = 0, next = +Q.get('from') || 0;
+  for (var step = 0; frames.length < n && step < 60 * 20 && g.state !== 'feedback'; step++) {
+    if (tt >= next - 1e-6) {
+      g.draw(octx, dt);
+      var sx = HT.clamp(Math.round(ob.x + ob.w / 2 - CW * (+Q.get('cx') || 0.6) - g.cam), 0, 320 - CW);
+      var fc = document.createElement('canvas'); fc.width = CW; fc.height = CHh;
+      fc.getContext('2d').drawImage(off, sx, HT.GROUND_Y + (Q.get('cy') !== null ? +Q.get('cy') : 22) - CHh, CW, CHh, 0, 0, CW, CHh);
+      frames.push({ c: fc, t: tt });
+      next += every;
+    }
+    tick(g, dt); tt += dt;
+  }
+  var rows = Math.ceil(frames.length / cols);
+  cv.width = cols * (CW + 2); cv.height = rows * (CHh + 2);
+  ctx.fillStyle = '#111'; ctx.fillRect(0, 0, cv.width, cv.height);
+  frames.forEach(function (f, i) {
+    var x = (i % cols) * (CW + 2), y = Math.floor(i / cols) * (CHh + 2);
+    ctx.drawImage(f.c, x, y);
+    ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(x, y, 34, 11);
+    ctx.fillStyle = '#fff'; ctx.font = '9px sans-serif'; ctx.fillText(f.t.toFixed(2) + ' s', x + 2, y + 8);
+  });
+  z = +Q.get('z') || Math.max(1, Math.floor((innerWidth - 16) / cv.width));
+  cv.style.width = cv.width * z + 'px'; cv.style.height = cv.height * z + 'px';
+  document.getElementById('bar').style.display = Q.get('bar') ? '' : 'none';
+} else {
+  // ---------- élő lejátszás (végtelenítve) ----------
+  cv.style.width = 320 * z + 'px'; cv.style.height = 180 * z + 'px';
+  var game = setup(), last = performance.now();
+  document.getElementById('go').onclick = function () { game = setup(); };
+  [selC, selO, selOk].forEach(function (s) { s.onchange = function () { game = setup(); }; });
+  (function frame(now) {
+    var dt = Math.min(1 / 30, (now - last) / 1000) * (+selSp.value || 1);
+    last = now;
+    tick(game, dt);
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    game.draw(ctx, dt);
+    if (game.labDone > 1.6) game = setup();
+    requestAnimationFrame(frame);
+  })(last);
+}
+</script>
+</body></html>
