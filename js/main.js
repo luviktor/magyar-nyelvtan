@@ -4,28 +4,37 @@
   var canvas = document.getElementById('screen');
   var ctx = canvas.getContext('2d');
   ctx.imageSmoothingEnabled = false;
+  HT.Font.main = ctx;      // sima betűket csak erre a vászonra rajzolunk
   var typer = document.getElementById('typer');
   var crt = document.getElementById('crt');
   var scene = null, sceneName = '';
-  var scale = 1;
+  var scale = 1;           // CSS-pixel / játékpixel
+  var res = 1;             // a vászon fizikai pixelei / játékpixel (a rajzoló kód 320×180-as koordinátákkal dolgozik)
+  var MAX_RES = 12;
 
-  /* ---------------- méretezés (egész szorzó, ha lehet) ---------------- */
+  /* ---------------- méretezés ----------------
+     A vászon a képernyő fizikai felbontásán rajzol (nem 320×180-on, amit utána felnagyít a böngésző),
+     így a szöveg éles és sima lehet. A pixel-art mégis pixelpontos marad: a játékpixel egész
+     számú fizikai pixel (nearest-neighbor nagyítás, kikapcsolt simítással). */
   function resize() {
+    var dpr = window.devicePixelRatio || 1;
     var vw = window.innerWidth, vh = window.innerHeight;
-    var s = Math.min(vw / W, vh / H);
-    scale = s >= 2 ? Math.floor(s) : s;
-    if (/[?&]shot=1/.test(location.search)) { scale = 2.5; document.body.style.alignItems = 'flex-start'; document.body.style.justifyContent = 'flex-start'; }
-    var cw = Math.floor(W * scale), ch = Math.floor(H * scale);
-    canvas.style.width = cw + 'px';
-    canvas.style.height = ch + 'px';
-    var px = Math.max(2, Math.round(scale));
-    crt.style.setProperty('--sp', px + 'px');
-    crt.style.setProperty('--sl', Math.max(1, Math.round(px / 3)) + 'px');
+    var ds = Math.min(vw * dpr / W, vh * dpr / H);        // fizikai pixel / játékpixel
+    ds = ds >= 2 ? Math.floor(ds) : ds;
+    if (/[?&]shot=1/.test(location.search)) { ds = 2.5 * dpr; document.body.style.alignItems = 'flex-start'; document.body.style.justifyContent = 'flex-start'; }
+    scale = ds / dpr;
+    var r = Math.min(MAX_RES, Math.max(2, Math.ceil(ds)));
+    if (r !== res) { res = r; canvas.width = W * res; canvas.height = H * res; }
+    canvas.style.width = Math.floor(W * ds) / dpr + 'px';
+    canvas.style.height = Math.floor(H * ds) / dpr + 'px';
+    crt.style.setProperty('--sp', Math.max(2, scale) + 'px');
+    crt.style.setProperty('--sl', Math.max(1, scale / 3) + 'px');
   }
   window.addEventListener('resize', resize);
   resize();
 
   HT.applyCRT = function () { crt.classList.toggle('on', !!Store.data.settings.crt); };
+  HT.applyFont = function () { HT.Font.smooth = Store.data.settings.smoothText !== false; };
 
   /* ---------------- jelenetek ---------------- */
   HT.go = function (name) {
@@ -105,6 +114,7 @@
     last = now;
     UI.beginFrame(dt);
     if (scene.update) scene.update(dt);
+    ctx.setTransform(res, 0, 0, res, 0, 0);     // innentől 320×180-as játékkoordinátákban rajzolunk
     ctx.imageSmoothingEnabled = false;
     scene.draw(ctx, dt);
     UI.drawToasts(ctx, dt);
@@ -119,6 +129,7 @@
   HT.Speech.init();
   HT.World.init('alap');
   HT.applyCRT();
+  HT.applyFont();
   document.body.classList.remove('loading');
   HT.go('boot');
   requestAnimationFrame(frame);

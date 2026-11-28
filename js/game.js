@@ -564,7 +564,7 @@
     var px = 24 + wob, pw = 272;
     var lines = F.wrap(f.tip, pw - 16, 1);
     var nl = Math.min(3, lines.length);
-    var ph = 54 + nl * 10 + 3 + (f.needType ? 38 : 22);
+    var ph = 54 + nl * 10 + 3 + (f.needType ? 40 : 22);
     var py = Math.round(HT.lerp(-ph, 6, HT.easeOutBack(k)));
     UI.panel(ctx, px, py, pw, ph, 'paper');
     F.draw(ctx, 'Hoppá! Ez most nem sikerült.', px + 8, py + 3, C.redD, 1);

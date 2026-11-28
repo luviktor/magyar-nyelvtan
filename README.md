@@ -117,14 +117,22 @@ A játék magától azt a készletet választja, amelyiknek a dátumtartományá
 
 ## Felépítés
 
-Vanilla JavaScript, nincs külső függőség, nincs build. 320×180-as belső felbontás (C64-hangulat),
+Vanilla JavaScript, nincs külső függőség, nincs build. 320×180-as belső (játék-)felbontás (C64-hangulat),
 egész szorzós, pixelpontos nagyítás, kikapcsolható képcső-effekttel.
+
+A vászon a képernyő *fizikai* felbontásán rajzol (`js/main.js`), a játékkód mégis végig 320×180-as
+koordinátákkal dolgozik (a rajzolás előtt beállított nagyítással). A pixel-art így pixelpontos marad
+(a játékpixel egész számú képernyőpixel), a szövegek viszont éles, sima, vektoros betűkkel
+rajzolódnak. A sima betűk a Beállításokban kikapcsolhatók („Sima betűk”) – ilyenkor a régi,
+pixeles betűk jelennek meg. Az indítóképernyő, a logó és a pályán lévő feliratok (RAJT, CÉL)
+mindig pixelesek.
 
 | Fájl | Tartalom |
 |---|---|
 | `js/palette.js` | paletta, segédfüggvények |
 | `js/pixel.js` | pixel-puffer: sprite-ok rajzolása pixelenként, automatikus körvonal, dithering |
-| `js/font.js` | saját bitmap betűkészlet magyar ékezetekkel (ő/ű is) |
+| `js/font.js` | betűkészlet: sima (vektoros: a játékhoz csomagolt Nunito, tartaléknak Verdana) és saját bitmap betűkészlet magyar ékezetekkel (ő/ű is) |
+| `fonts/` | a Nunito betűtípus (`Nunito-Variable.ttf`) és licence (`OFL.txt`, SIL Open Font License 1.1) |
 | `js/audio.js` | szintetizált chiptune effektek és háttérzene (Web Audio) |
 | `js/speech.js` | felolvasás (Web Speech API, magyar hang választása; hangfájl támogatás) |
 | `js/storage.js` | mentés, szintek, kitüntetések |

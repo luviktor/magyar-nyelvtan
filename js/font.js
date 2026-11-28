@@ -1,5 +1,16 @@
-/* Saját bitmap betűkészlet magyar ékezetekkel (á é í ó ö ő ú ü ű – kis- és nagybetűvel).
-   Egy sor magassága 12 pixel: 3 sor ékezethely + 7 sor betű + 2 sor alsó szár. */
+/* Betűkészlet. Két rajzoló van mögötte, a hívó kódnak nem kell tudnia, melyik dolgozik:
+
+   1) SIMA (alapértelmezett): igazi vektoros betűtípus, a vászon fizikai felbontásán rajzolva
+      (lásd main.js: a vászon "magas felbontású", a játék mégis 320×180-as koordinátákkal dolgozik).
+      A méretét úgy illesztjük, hogy a szövegek ugyanolyan szélesek legyenek, mint a pixeles
+      betűkkel, így az elrendezés (panelek, gombok, sortörés) változatlan marad.
+   2) PIXELES: saját bitmap betűkészlet magyar ékezetekkel (á é í ó ö ő ú ü ű – kis- és nagybetűvel).
+      Ezt használjuk a kis (pl. betűkocka) sprite-okba rajzoláshoz, a retró indítóképernyőn és a
+      logón, illetve ha a Beállításokban kikapcsolják a sima betűket.
+
+   A bitmap betűk sora 12 pixel magas: 3 sor ékezethely + 7 sor betű + 2 sor alsó szár.
+   A sima betűket is ehhez a sorhoz igazítjuk: a sor teteje (y) fölött az ékezethely van,
+   az alapvonal y + 10 egységnél. */
 (function () {
   var G = {
     // --- nagybetűk (7 sor) ---
@@ -167,23 +178,71 @@
     return g.w;
   }
 
+  function bitmapWidth(text, scale) {
+    if (!text.length) return 0;
+    var w = 0;
+    for (var i = 0; i < text.length; i++) w += charW(text[i]) + 1;
+    return (w - 1) * scale;
+  }
+
+  /* ---------------- sima (vektoros) betűtípus ---------------- */
+  // Tartalék: jól olvasható, minden magyar ékezetet (ő, ű is) tartalmazó rendszerbetűtípusok; az első elérhető nyer.
+  // Ezt használjuk, amíg a játékhoz csomagolt Nunito be nem töltődik (lásd lent) – vagy ha nem sikerül betölteni.
+  var FALLBACK = '"Verdana", "Segoe UI", "DejaVu Sans", system-ui, sans-serif';
+  var FAMILY = FALLBACK;
+  var WEIGHT = '400';
+  var FIT = 1.0;          // 1 = pontosan olyan széles szöveg, mint a pixeles betűkkel
+  var LINE_FIT = 9.4;     // felső + alsó szár együtt legfeljebb ennyi egység (a sortávolság 10)
+  var BASELINE = 10;      // az alapvonal a sor tetejétől (3 ékezetsor + 7 sor nagybetű-magasság)
+  var OUTLINE = 0.9;      // a körvonal vastagsága (a pixeles körvonal 1 egység)
+  var REF = 'Hoppá! Ez most nem sikerült. Írd le helyesen a szót, és nyomj Entert!';
+
+  var measCtx = document.createElement('canvas').getContext('2d');
+  var emCache = {}, emCount = 0;
+  var size = 10;          // betűméret egy "szorzónyi" pixelre vetítve
+
+  /* A betűméret: akkora, hogy a szöveg ugyanolyan széles legyen, mint a pixeles (FIT) – de ne nagyobb,
+     mint amekkorával a legmagasabb felső és a legmélyebb alsó szár még elfér a 10 egységes sortávolságban
+     (különben a sorok egymásba érnének). */
+  function setupVector() {
+    emCache = {}; emCount = 0;
+    var byWidth = bitmapWidth(REF, 1) / emWidth(REF) * FIT;
+    measCtx.font = WEIGHT + ' 100px ' + FAMILY;
+    var lineEm = (measCtx.measureText('ldbkhtf').actualBoundingBoxAscent + measCtx.measureText('gypqj').actualBoundingBoxDescent) / 100;
+    var byLine = lineEm > 0 ? LINE_FIT / lineEm : 99;
+    size = HT.clamp(Math.min(byWidth, byLine), 8, 13);
+  }
+  function emWidth(text) {
+    var v = emCache[text];
+    if (v === undefined) {
+      if (++emCount > 4000) { emCache = {}; emCount = 1; }
+      measCtx.font = WEIGHT + ' 100px ' + FAMILY;
+      v = emCache[text] = measCtx.measureText(text).width / 100;
+    }
+    return v;
+  }
+  function vectorWidth(text, scale) { return text.length ? emWidth(text) * size * scale : 0; }
+
   var Font = {
     LINE: ROWS,
+    smooth: true,       // sima betűk bekapcsolva? (Beállítások)
+    main: null,         // a fő vászon rajzkörnyezete – csak erre rajzolunk sima betűket (main.js állítja be)
+    family: function (f, weight) { if (f) FAMILY = f; if (weight) WEIGHT = weight; setupVector(); },
     has: function (ch) { return !!glyphs[ch]; },
-    measure: function (text, scale) {
+    /* Szélesség a játék pixeleiben. pixel = true: mindenképp a bitmap betűk szélessége. */
+    measure: function (text, scale, pixel) {
       scale = scale || 1;
       text = String(text);
-      if (!text.length) return 0;
-      var w = 0;
-      for (var i = 0; i < text.length; i++) w += charW(text[i]) + 1;
-      return (w - 1) * scale;
+      return (this.smooth && !pixel) ? vectorWidth(text, scale) : bitmapWidth(text, scale);
     },
-    /* Szöveg kirajzolása. y = a sor teteje (ékezethely). */
+    /* Szöveg kirajzolása. y = a sor teteje (ékezethely).
+       opts: align ('center' | 'right'), outline, shadow, thick, colorFn, pixel (mindenképp pixeles betűk) */
     draw: function (ctx, text, x, y, color, scale, opts) {
       text = String(text);
       scale = scale || 1;
       opts = opts || {};
-      var w = this.measure(text, scale);
+      if (this.smooth && ctx === this.main && !opts.pixel) return this._drawVector(ctx, text, x, y, color, scale, opts);
+      var w = bitmapWidth(text, scale);
       if (opts.align === 'center') x = Math.round(x - w / 2);
       else if (opts.align === 'right') x = Math.round(x - w);
       x = Math.round(x); y = Math.round(y);
@@ -195,6 +254,35 @@
       }
       if (opts.shadow) this._raw(ctx, text, x + scale, y + scale, opts.shadow, scale);
       this._raw(ctx, text, x, y, color, scale, opts.colorFn);
+      return w;
+    },
+    _drawVector: function (ctx, text, x, y, color, scale, opts) {
+      var w = vectorWidth(text, scale);
+      if (opts.align === 'center') x -= w / 2;
+      else if (opts.align === 'right') x -= w;
+      var by = y + BASELINE * scale;
+      ctx.save();
+      ctx.font = WEIGHT + ' ' + (size * scale) + 'px ' + FAMILY;
+      ctx.textBaseline = 'alphabetic';
+      ctx.textAlign = 'left';
+      if (opts.outline) {
+        ctx.strokeStyle = opts.outline;
+        ctx.lineWidth = 2 * OUTLINE * scale;
+        ctx.lineJoin = 'round';
+        ctx.strokeText(text, x, by);
+        if (opts.thick) { ctx.strokeText(text, x, by + 1.5 * scale); }
+      }
+      if (opts.shadow) { ctx.fillStyle = opts.shadow; ctx.fillText(text, x + scale, by + scale); }
+      if (opts.colorFn) {
+        for (var i = 0; i < text.length; i++) {
+          ctx.fillStyle = opts.colorFn(i, text[i]);
+          ctx.fillText(text[i], x + (i ? vectorWidth(text.substr(0, i), scale) : 0), by);
+        }
+      } else {
+        ctx.fillStyle = color;
+        ctx.fillText(text, x, by);
+      }
+      ctx.restore();
       return w;
     },
     _raw: function (ctx, text, x, y, color, scale, colorFn) {
@@ -222,6 +310,16 @@
       return lines;
     }
   };
+
+  setupVector();
+
+  /* A játékhoz csomagolt Nunito (fonts/Nunito-Variable.ttf, SIL Open Font License – lásd fonts/OFL.txt).
+     A css/style.css @font-face-e tölti be; ha megvan, átállunk rá és újraillesztjük a méretét. */
+  if (document.fonts && document.fonts.load) {
+    document.fonts.load('600 20px "Nunito"').then(function (faces) {
+      if (faces && faces.length) Font.family('"Nunito", ' + FALLBACK, '600');
+    }).catch(function () { /* marad a tartalék betűtípus */ });
+  }
 
   HT.Font = Font;
 })();

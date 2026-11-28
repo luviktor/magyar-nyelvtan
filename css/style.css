@@ -1,4 +1,15 @@
 /* Betűfutam – alap stílusok */
+
+/* A játék sima betűtípusa (a vászonra rajzolt szöveghez; betöltését a js/font.js indítja).
+   Nunito – SIL Open Font License, a licenc a fonts/OFL.txt fájlban van. */
+@font-face {
+  font-family: "Nunito";
+  src: url("../fonts/Nunito-Variable.ttf") format("truetype");
+  font-weight: 200 1000;
+  font-style: normal;
+  font-display: swap;
+}
+
 html, body {
   margin: 0;
   padding: 0;
@@ -46,8 +57,9 @@ body.loading-stripes {
 
 #screen {
   display: block;
-  image-rendering: pixelated;
-  image-rendering: crisp-edges;
+  /* A vászon fizikai felbontású (main.js), így 1:1-ben jelenik meg – nincs szükség pixeles nagyításra.
+     Ha az ablak kicsi, és a böngészőnek kicsinyítenie kell, a sima kicsinyítés szebb. */
+  image-rendering: auto;
   background: #000;
   cursor: default;
 }

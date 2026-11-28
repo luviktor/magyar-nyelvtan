@@ -90,15 +90,16 @@
         'KÉSZ.'
       ];
       for (var i = 0; i < lines.length; i++) {
-        F.draw(ctx, lines[i], i < 2 ? W / 2 : 20, y + i * 12, c, 1, { align: i < 2 ? 'center' : 'left' });
+        // az indítóképernyő szándékosan mindig pixeles (C64-hangulat), a "Sima betűk" beállítástól függetlenül
+        F.draw(ctx, lines[i], i < 2 ? W / 2 : 20, y + i * 12, c, 1, { align: i < 2 ? 'center' : 'left', pixel: true });
       }
       var cy = y + lines.length * 12;
       if (this.go) {
-        F.draw(ctx, 'LOAD "BETUFUTAM",8,1', 20, cy, c, 1);
-        F.draw(ctx, 'TÖLTÉS...', 20, cy + 12, c, 1);
+        F.draw(ctx, 'LOAD "BETUFUTAM",8,1', 20, cy, c, 1, { pixel: true });
+        F.draw(ctx, 'TÖLTÉS...', 20, cy + 12, c, 1, { pixel: true });
       } else {
         if (Math.floor(this.t * 2.5) % 2 === 0) { ctx.fillStyle = c; ctx.fillRect(20, cy + 3, 6, 8); }
-        if (Math.floor(this.t * 1.5) % 2 === 0) F.draw(ctx, 'NYOMJ ENTERT VAGY KATTINTS!', W / 2, H - 34, C.yellow, 1, { align: 'center' });
+        if (Math.floor(this.t * 1.5) % 2 === 0) F.draw(ctx, 'NYOMJ ENTERT VAGY KATTINTS!', W / 2, H - 34, C.yellow, 1, { align: 'center', pixel: true });
       }
       if (UI.mouse.clicked) this.activate();
     }
@@ -140,15 +141,15 @@
       var t = this.t;
       // logó – hullámzó, színátfutó betűk
       var logo = 'BETŰFUTAM', sc = 3;
-      var lw = F.measure(logo, sc), lx = Math.round(W / 2 - lw / 2), ly = 8;
+      var lw = F.measure(logo, sc, true), lx = Math.round(W / 2 - lw / 2), ly = 8;   // a logó pixeles marad
       var cols = ['#ff7a7a', '#ffb347', '#ffe066', '#9be36b', '#5fd3e8', '#8fa0ff', '#d18cff'];
       var cx = lx;
       for (var i = 0; i < logo.length; i++) {
         var ch = logo[i];
         var yy = ly + Math.round(Math.sin(t * 3 + i * 0.6) * 2);
         var col = cols[(i + Math.floor(t * 6)) % cols.length];
-        F.draw(ctx, ch, cx, yy, col, sc, { outline: C.ink, thick: true });
-        cx += F.measure(ch, sc) + sc;
+        F.draw(ctx, ch, cx, yy, col, sc, { outline: C.ink, thick: true, pixel: true });
+        cx += F.measure(ch, sc, true) + sc;
       }
       F.draw(ctx, 'helyesírás-kaland', W / 2, ly + 37, C.white, 1, { align: 'center', outline: C.ink });
       // menü
@@ -324,6 +325,7 @@
         { l: 'Kategória kiírása', v: onoff(s.showCategory), ch: function () { s.showCategory = !s.showCategory; } },
         { l: 'Javítás hiba után', v: onoff(s.requireCorrection), ch: function () { s.requireCorrection = !s.requireCorrection; } },
         { l: 'Képcső-effekt', v: onoff(s.crt), ch: function () { s.crt = !s.crt; HT.applyCRT(); } },
+        { l: 'Sima betűk (nem pixeles)', v: onoff(s.smoothText), ch: function () { s.smoothText = !s.smoothText; HT.applyFont(); } },
         { l: 'Szó felvillantása (ha nincs hang)', v: onoff(s.showWord), ch: function () { s.showWord = !s.showWord; } },
         { l: 'Hangpróba', v: '♪', ch: function () { Speech.sayWord({ szo: 'hüvelykujj', mondat: 'A hüvelykujjamat feltartom, mert ügyes vagy!' }, true); } },
         { l: 'Haladás törlése', v: self.confirmReset ? 'BIZTOS? (Enter)' : '', danger: true, ch: function () { if (self.confirmReset) { Store.reset(); self.confirmReset = 0; Audio.play('wrong'); } else self.confirmReset = 1; } },
@@ -352,8 +354,8 @@
       getRunner().draw(ctx, 50, 0.5);
       header(ctx, 'Beállítások');
       var r = this.rows();
-      var x = 34, w = W - 68, y = 19, rh = 10;
-      UI.panel(ctx, x - 6, y - 2, w + 12, r.length * rh + 5, 'dark');
+      var x = 34, w = W - 68, y = 18, rh = 10;
+      UI.panel(ctx, x - 6, y - 2, w + 12, r.length * rh + 4, 'dark');
       for (var i = 0; i < r.length; i++) {
         var yy = y + 1 + i * rh;
         var over = UI.inside(x, yy, w, rh);

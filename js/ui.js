@@ -81,7 +81,7 @@
     if (!text && opts.placeholder) F.draw(ctx, opts.placeholder, tx, y + Math.round(h / 2) - 7, '#b3a98f', 1);
     F.draw(ctx, text, tx, ty, opts.color || C.ink, sc);
     if (opts.active !== false && Math.floor(UI.t * 2.5) % 2 === 0) {
-      var cx = tx + (caret > 0 ? F.measure(text.substr(0, caret), sc) + sc : 0);
+      var cx = tx + (caret > 0 ? F.measure(text.substr(0, caret), sc) + (F.smooth ? sc * 0.3 : sc) : 0);
       ctx.fillStyle = opts.caretColor || '#e04848';
       ctx.fillRect(cx, ty + 3 * sc - 1, Math.max(1, sc), 9 * sc);
     }
@@ -91,13 +91,15 @@
   /* Szöveg betűnkénti kiemeléssel (eltérések) */
   UI.diffText = function (ctx, parts, x, y, sc, okCol, badCol, badBg, showSpace) {
     var cx = x;
+    // a pixeles betűk között 1 egység hézag van; a sima betűk szélessége már tartalmazza a hézagot
+    var gap = F.smooth ? 0 : sc, pad = F.smooth ? sc * 0.5 : sc;
     for (var i = 0; i < parts.length; i++) {
       var ch = parts[i].ch;
       var shown = (ch === ' ' && !parts[i].ok && showSpace) ? '␣' : ch;
       var w = F.measure(shown, sc);
-      if (!parts[i].ok && badBg) { ctx.fillStyle = badBg; ctx.fillRect(cx - sc, y + 1 * sc, w + 2 * sc, 11 * sc); }
+      if (!parts[i].ok && badBg) { ctx.fillStyle = badBg; ctx.fillRect(cx - pad, y + 1 * sc, w + 2 * pad, 11 * sc); }
       F.draw(ctx, shown, cx, y, parts[i].ok ? okCol : badCol, sc);
-      cx += w + sc;
+      cx += w + gap;
     }
     return cx - x;
   };

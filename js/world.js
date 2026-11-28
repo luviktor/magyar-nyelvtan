@@ -432,7 +432,7 @@
   World.drawSign = function (ctx, x, text, col) {
     var S = World.decor.sign;
     ctx.drawImage(S, Math.round(x - 13), GY - 22);
-    HT.Font.draw(ctx, text, Math.round(x), GY - 23, col || C.brownD, 1, { align: 'center' });
+    HT.Font.draw(ctx, text, Math.round(x), GY - 23, col || C.brownD, 1, { align: 'center', pixel: true });   // a tábla felirata a világ része: pixeles
   };
 
   /* Célkapu zászlófüzérrel */
@@ -452,7 +452,7 @@
     ctx.fillStyle = C.ink; ctx.fillRect(x - 26, by - 1, 53, 14);
     ctx.fillStyle = C.red; ctx.fillRect(x - 25, by, 51, 12);
     ctx.fillStyle = '#ff7a7a'; ctx.fillRect(x - 25, by, 51, 2);
-    HT.Font.draw(ctx, 'CÉL', x, by - 1, C.white, 1, { align: 'center', shadow: C.redD });
+    HT.Font.draw(ctx, 'CÉL', x, by - 1, C.white, 1, { align: 'center', shadow: C.redD, pixel: true });
     // zászlófüzér
     var cols = [C.yellow, C.teal, C.pink, C.greenL, C.purple, C.orange];
     for (var i = 0; i < 9; i++) {
@@ -542,6 +542,23 @@
         case 'feather':
           ctx.fillStyle = p.col || C.white;
           ctx.fillRect(x, y, 2, 1); ctx.fillStyle = C.greyL; ctx.fillRect(x + 2, y, 1, 1);
+          break;
+        case 'smoke':                                   // gomolygó füst / gőz / tintafelhő (nő, aztán szétfoszlik)
+          var sr = Math.round((1 - k) * (p.size + 2) + 1);
+          if (k < 0.25 && (Math.floor(p.life * 30) % 2)) break;
+          ctx.fillStyle = p.col || '#a9a6c0';
+          ctx.fillRect(x - sr, y - sr + 1, sr * 2, sr * 2 - 1); ctx.fillRect(x - sr + 1, y - sr, sr * 2 - 2, sr * 2 + 1);
+          break;
+        case 'flame':                                   // lángnyelv: sárga → narancs → piros, egyre kisebb
+          ctx.fillStyle = k > 0.65 ? '#fff1a6' : k > 0.35 ? '#ffb347' : '#e04848';
+          var fr = k > 0.5 ? 1 : 0;
+          ctx.fillRect(x - fr, y - fr, 1 + fr * 2, 1 + fr * 2);
+          break;
+        case 'heart':
+          ctx.fillStyle = p.col || C.pink;
+          ctx.fillRect(x - 2, y - 1, 2, 1); ctx.fillRect(x + 1, y - 1, 2, 1); ctx.fillRect(x - 2, y, 5, 1);
+          ctx.fillRect(x - 1, y + 1, 3, 1); ctx.fillRect(x, y + 2, 1, 1);
+          if (k > 0.4) { ctx.fillStyle = C.white; ctx.fillRect(x - 2, y - 1, 1, 1); }
           break;
         default:
           ctx.fillStyle = p.col || C.white;
